@@ -3,7 +3,7 @@ import { Duo, Eyebrow, Rows, Section } from "./primitives";
 import { Reveal } from "./Reveal";
 
 /**
- * Building blocks of the short product pages (GRC360, HackOS, UniAz): what it does, the figures, and the closing
+ * Building blocks of the short product pages (GRC360, HackOS): what it does, the figures, and the closing
  * band that sends the visitor to the product's own website, where the details live.
  */
 

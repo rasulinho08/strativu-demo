@@ -80,21 +80,6 @@ export const products: Product[] = [
     },
   },
   {
-    // Qısa səhifə: /products/uniaz (data/productPages.ts). İstifadəçi sayı Strativu tərəfindən təsdiqlənib (26.11.2026).
-    name: "UniAz",
-    status: "Live",
-    statusNote: "78,817 users · free for students",
-    summary: "Work out your exam score, compare passing scores and choose a university programme in Azerbaijan.",
-    to: "/products/uniaz",
-    mark: { src: "/projects/uniaz/mark-80.webp", width: 40, height: 40 },
-    color: "#2F5BD8",
-    az: {
-      status: "Canlı",
-      statusNote: "78 817 istifadəçi · tələbələr üçün ödənişsiz",
-      summary: "DİM balını hesabla, keçid ballarını müqayisə et və sənə uyğun ixtisası seç.",
-    },
-  },
-  {
     name: "AI Proxy",
     status: "Coming soon",
     summary: "Use AI at work, keep your data in: secure and controlled access to AI for organisations.",

@@ -28,7 +28,6 @@ const Terms = lazy(() => legal().then((m) => ({ default: m.Terms })));
 const Cookies = lazy(() => legal().then((m) => ({ default: m.Cookies })));
 const AiProxy = lazy(() => aiProxy().then((m) => ({ default: m.AiProxy })));
 const HackOS = lazy(() => productSite().then((m) => ({ default: m.HackOS })));
-const UniAz = lazy(() => productSite().then((m) => ({ default: m.UniAz })));
 
 export default function App() {
   return (
@@ -44,7 +43,7 @@ export default function App() {
           <Route path="/products/grc360/early-access" element={<EarlyAccess />} />
           <Route path="/products/ai-proxy" element={<AiProxy />} />
           <Route path="/products/hackos" element={<HackOS />} />
-          <Route path="/products/uniaz" element={<UniAz />} />
+          <Route path="/products/uniaz" element={<Navigate to="/products" replace />} />
           {/* GRC360 details moved to the GRC360 website; old pages land on the overview. */}
           <Route path="/products/grc360/architecture" element={<Navigate to="/products/grc360" replace />} />
           <Route path="/products/grc360/frameworks/*" element={<Navigate to="/products/grc360" replace />} />
@@ -76,7 +75,7 @@ export default function App() {
           <Route path="/az/products" element={<Products />} />
           <Route path="/az/products/ai-proxy" element={<AiProxy />} />
           <Route path="/az/products/hackos" element={<HackOS />} />
-          <Route path="/az/products/uniaz" element={<UniAz />} />
+          <Route path="/az/products/uniaz" element={<Navigate to="/az/products" replace />} />
           <Route path="/az/products/grc360" element={<Grc360 />} />
           <Route path="/az/products/grc360/early-access" element={<EarlyAccess />} />
           <Route path="/az/about" element={<About />} />

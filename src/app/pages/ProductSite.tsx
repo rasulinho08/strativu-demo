@@ -7,7 +7,7 @@ import { productPagePath, productPages, type ProductPageData } from "../data/pro
 import { useLang } from "../i18n";
 
 /**
- * /products/hackos and /products/uniaz (+ /az): a short overview of a product that has its own website.
+ * /products/hackos (+ /az): a short overview of a product that has its own website.
  * The details (pricing, sign-in, every feature) live on the product's site; this page links there.
  */
 function ProductSitePage({ data: d }: { data: ProductPageData }) {
@@ -87,4 +87,3 @@ function ProductSitePage({ data: d }: { data: ProductPageData }) {
 
 const byslug = (s: ProductPageData["slug"]) => productPages.find((p) => p.slug === s)!;
 export const HackOS = () => <ProductSitePage data={byslug("hackos")} />;
-export const UniAz = () => <ProductSitePage data={byslug("uniaz")} />;
