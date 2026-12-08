@@ -48,7 +48,7 @@ export const STATIC_META: Record<string, PageMeta> = {
   "/products": {
     title: "Products",
     description:
-      "Every Strativu product starts with a real problem: GRC360 for risk and compliance, HackOS for hackathons, and AI Proxy, coming soon.",
+      "Every Strativu product starts with a real problem: GRC360 for risk and compliance, HackOS for hackathons, and Argos, AI security, coming soon.",
   },
   "/about": {
     title: "About Us",
@@ -65,10 +65,10 @@ export const STATIC_META: Record<string, PageMeta> = {
     description: "Thanks. We've received your message and will reply soon.",
     noindex: true,
   },
-  "/products/ai-proxy": {
-    title: "AI Proxy by Strativu: use AI at work, keep your data in",
+  "/products/argos": {
+    title: "Argos by Strativu: use AI at work, keep your data in",
     description:
-      "AI Proxy by Strativu, coming soon: a security layer between your company and AI that keeps sensitive data in and protects your own AI from prompt attacks.",
+      "Argos by Strativu, coming soon: a security layer between your company and AI that keeps sensitive data in and protects your own AI from prompt attacks.",
   },
   "/products/hackos": {
     title: "HackOS by Strativu: hackathon management platform",
@@ -99,11 +99,11 @@ export const STATIC_META: Record<string, PageMeta> = {
   },
   "/az/products": {
     title: "Məhsullar",
-    description: "Hər Strativu məhsulu real problemdən başlayır: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS və tezliklə AI Proxy.",
+    description: "Hər Strativu məhsulu real problemdən başlayır: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS və tezliklə AI təhlükəsizliyi üçün Argos.",
   },
-  "/az/products/ai-proxy": {
-    title: "AI Proxy by Strativu: işdə AI, məlumat içəridə",
-    description: "AI Proxy by Strativu, tezliklə: şirkətiniz ilə AI arasında həssas məlumatı içəridə saxlayan və öz AI-nızı hücumlardan qoruyan təhlükəsizlik qatı.",
+  "/az/products/argos": {
+    title: "Argos by Strativu: işdə AI, məlumat içəridə",
+    description: "Argos by Strativu, tezliklə: şirkətiniz ilə AI arasında həssas məlumatı içəridə saxlayan və öz AI-nızı hücumlardan qoruyan təhlükəsizlik qatı.",
   },
   "/az/products/hackos": {
     title: "HackOS by Strativu: hakaton idarəetmə platforması",

@@ -14,7 +14,7 @@ const grc360 = () => import("./pages/Grc360");
 const company = () => import("./pages/Company");
 const contact = () => import("./pages/Contact");
 const legal = () => import("./pages/Legal");
-const aiProxy = () => import("./pages/AiProxy");
+const argos = () => import("./pages/Argos");
 const productSite = () => import("./pages/ProductSite");
 const Products = lazy(() => productsPage().then((m) => ({ default: m.Products })));
 const Grc360 = lazy(() => grc360().then((m) => ({ default: m.Grc360 })));
@@ -26,7 +26,7 @@ const ContactThanks = lazy(() => contact().then((m) => ({ default: m.ContactThan
 const Privacy = lazy(() => legal().then((m) => ({ default: m.Privacy })));
 const Terms = lazy(() => legal().then((m) => ({ default: m.Terms })));
 const Cookies = lazy(() => legal().then((m) => ({ default: m.Cookies })));
-const AiProxy = lazy(() => aiProxy().then((m) => ({ default: m.AiProxy })));
+const Argos = lazy(() => argos().then((m) => ({ default: m.Argos })));
 const HackOS = lazy(() => productSite().then((m) => ({ default: m.HackOS })));
 
 export default function App() {
@@ -41,7 +41,8 @@ export default function App() {
           {/* GRC360 by Strativu — interim product site (not in the main nav); paths also in data/grc360.ts → GRC */}
           <Route path="/products/grc360" element={<Grc360 />} />
           <Route path="/products/grc360/early-access" element={<EarlyAccess />} />
-          <Route path="/products/ai-proxy" element={<AiProxy />} />
+          <Route path="/products/argos" element={<Argos />} />
+          <Route path="/products/ai-proxy" element={<Navigate to="/products/argos" replace />} />
           <Route path="/products/hackos" element={<HackOS />} />
           <Route path="/products/uniaz" element={<Navigate to="/products" replace />} />
           {/* GRC360 details moved to the GRC360 website; old pages land on the overview. */}
@@ -73,7 +74,8 @@ export default function App() {
           {/* Azərbaycanca (i18n/paths.ts → AZ_PATHS): eyni səhifələr, dil yoldan oxunur */}
           <Route path="/az" element={<Home />} />
           <Route path="/az/products" element={<Products />} />
-          <Route path="/az/products/ai-proxy" element={<AiProxy />} />
+          <Route path="/az/products/argos" element={<Argos />} />
+          <Route path="/az/products/ai-proxy" element={<Navigate to="/az/products/argos" replace />} />
           <Route path="/az/products/hackos" element={<HackOS />} />
           <Route path="/az/products/uniaz" element={<Navigate to="/az/products" replace />} />
           <Route path="/az/products/grc360" element={<Grc360 />} />

@@ -80,13 +80,13 @@ export const products: Product[] = [
     },
   },
   {
-    name: "AI Proxy",
+    name: "Argos",
     status: "Coming soon",
     summary: "Use AI at work, keep your data in: secure and controlled access to AI for organisations.",
-    // "Coming soon" səhifəsi (src/app/pages/AiProxy.tsx). Mənbə: Strativuco/cipher.
-    to: "/products/ai-proxy",
-    mark: { src: "/projects/ai-proxy/mark.svg", width: 40, height: 40 },
-    color: "#5A5AF0",
+    // "Coming soon" səhifəsi (src/app/pages/Argos.tsx; əvvəlki adı AI Proxy / Cipher). Mənbə: Strativuco/cipher.
+    to: "/products/argos",
+    mark: { src: "/projects/argos/mark-80.webp", width: 40, height: 40 },
+    color: "#1E6FF1",
     az: {
       status: "Tezliklə",
       summary: "İş yerində AI-dan istifadə edin, məlumatınızı içəridə saxlayın: təşkilatlar üçün AI-a təhlükəsiz və idarə olunan giriş.",

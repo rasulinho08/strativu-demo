@@ -77,12 +77,12 @@
     },
     {
       "source": "/products/cipher",
-      "destination": "/products/ai-proxy",
+      "destination": "/products/argos",
       "permanent": true
     },
     {
       "source": "/az/products/cipher",
-      "destination": "/az/products/ai-proxy",
+      "destination": "/az/products/argos",
       "permanent": true
     },
     {
@@ -113,6 +113,16 @@
     {
       "source": "/az/products/uniaz",
       "destination": "/az/products",
+      "permanent": true
+    },
+    {
+      "source": "/products/ai-proxy",
+      "destination": "/products/argos",
+      "permanent": true
+    },
+    {
+      "source": "/az/products/ai-proxy",
+      "destination": "/az/products/argos",
       "permanent": true
     }
   ],

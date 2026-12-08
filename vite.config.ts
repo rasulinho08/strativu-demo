@@ -79,7 +79,7 @@ function setMeta(html: string, attr: "name" | "property", key: string, value: st
 const PAGE_FOR_ROUTE: [RegExp, string][] = [
   [/^\/products\/grc360(\/|$)/, "src/app/pages/Grc360.tsx"],
   [/^\/products$/, "src/app/pages/Products.tsx"],
-  [/^\/products\/ai-proxy$/, "src/app/pages/AiProxy.tsx"],
+  [/^\/products\/argos$/, "src/app/pages/Argos.tsx"],
   [/^\/products\/hackos$/, "src/app/pages/ProductSite.tsx"],
   [/^\/(about|trust)$/, "src/app/pages/Company.tsx"],
   [/^\/contact(\/|$)/, "src/app/pages/Contact.tsx"],
