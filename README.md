@@ -54,6 +54,8 @@ Per-route `<title>`, description, canonical and Open Graph tags come from `src/a
 - `src/app/winter/`: snow crystals, fairy lights, the fir tree and the snowman in the hero, "2026 → 2027" above the closing question. On from 10 December to 15 January every
   year (`season.ts`), otherwise not downloaded. Preview any time with `?winter=on` / `?winter=off`.
 - `TextReveal.tsx`: the sentence that lights up while scrolling. `ProductBlinds.tsx`: the home page product list with one picture that changes like a blind (extra pictures in `SHOT`).
+- `CommunityNow.tsx` + `api/community.ts`: the live spotlight, events and newest posts from community.strativu.com. Managed from the
+  community admin panel; cached for 5 minutes. Locally `npm run dev` has no `/api`, so the section is hidden.
 - With reduced motion: plain text, the usual product cards, and still winter scenes.
 
 ## Screenshots

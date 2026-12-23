@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Btn, Container, Duo, TextLink } from "../components/site/primitives";
 import { Reveal, Stagger } from "../components/site/Reveal";
+import { CommunityNow } from "../components/site/CommunityNow";
 import { ClosingCTA } from "../components/site/ClosingCTA";
 import { EcosystemDiagram } from "../components/site/Ecosystem";
 import { ProductBlinds } from "../components/site/ProductBlinds";
@@ -109,6 +110,9 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {/* ── What is live on community.strativu.com (hidden when nothing is) ── */}
+      <CommunityNow />
 
       {/* ── The idea in one sentence: its words light up while scrolling ── */}
       <section className="pb-10 pt-28 md:pb-16 md:pt-48">
