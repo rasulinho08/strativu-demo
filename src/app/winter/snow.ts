@@ -7,8 +7,8 @@ export const STEP = 2; // px per snow column
 /** Snow lying on one word: `top` is the first inked pixel of every column, `max` how much snow that slope can hold. */
 export type Ledge = { x0: number; top: Float32Array; cap: Float32Array; max: Float32Array };
 
-/** Finds the upper outline of the text inside `el`, in the coordinates of `host`. `perGlyph`: for tabular digits (each centred in its cell). */
-export function scanText(el: Element, host: DOMRect, depth: number, perGlyph = false): Ledge[] {
+/** Finds the upper outline of the text inside `el`, in the coordinates of `host`. */
+export function scanText(el: Element, host: DOMRect, depth: number): Ledge[] {
   const cv = document.createElement("canvas");
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   if (!ctx) return [];
@@ -18,7 +18,7 @@ export function scanText(el: Element, host: DOMRect, depth: number, perGlyph = f
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent ?? "";
     const cs = getComputedStyle(node.parentElement!);
-    for (const m of text.matchAll(perGlyph ? /\S/g : /\S+/g)) {
+    for (const m of text.matchAll(/\S+/g)) {
       range.setStart(node, m.index!);
       range.setEnd(node, m.index! + m[0].length);
       const r = range.getBoundingClientRect();
@@ -31,8 +31,8 @@ export function scanText(el: Element, host: DOMRect, depth: number, perGlyph = f
       if ("letterSpacing" in ctx) (ctx as { letterSpacing: string }).letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
       const mt = ctx.measureText(m[0]);
       const box = mt.fontBoundingBoxAscent + mt.fontBoundingBoxDescent;
-      if (!perGlyph) ctx.scale(w / Math.max(1, mt.width), 1);
-      ctx.fillText(m[0], perGlyph ? (w - mt.width) / 2 : 0, (h - box) / 2 + mt.fontBoundingBoxAscent);
+      ctx.scale(w / Math.max(1, mt.width), 1);
+      ctx.fillText(m[0], 0, (h - box) / 2 + mt.fontBoundingBoxAscent);
       const px = ctx.getImageData(0, 0, w, h).data;
       const n = Math.floor(w / STEP);
       const top = new Float32Array(n).fill(NaN);
@@ -99,10 +99,109 @@ export function drawLedges(ctx: CanvasRenderingContext2D, ledges: Ledge[], fill:
   ctx.fill();
 }
 
-type Flake = { x: number; y: number; r: number; v: number; p: number };
+type Flake = { x: number; y: number; r: number; v: number; p: number; rot: number; vr: number; kind: number };
 type Bit = { x: number; y: number; vx: number; vy: number; r: number; life: number; max: number };
 
-/** Falling snow plus short-lived loose bits (puffs, bursts). */
+/**
+ * Snow crystals, drawn once as sprites: six equal arms with side branches and small ice plates at the tips, as in a macro
+ * photo of a real flake. Every variant grows differently.
+ */
+const KINDS = 7;
+export function crystalSprites(ice: string, shine: string): HTMLCanvasElement[][] {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  return Array.from({ length: KINDS }, (_, kind) => {
+    const S = 128;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const c = cv.getContext("2d")!;
+    c.translate(S / 2, S / 2);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const R = 58;
+    const simple = kind < 2; // for the small, far ones
+    const n = simple ? 2 : 3 + Math.floor(rnd() * 2);
+    const tip = simple ? 0 : 7 + rnd() * 5;
+    const branches = Array.from({ length: n }, (_, i) => {
+      const at = 0.26 + (i / n) * 0.6;
+      return { at: at * (R - tip), len: (simple ? 17 : 9 + rnd() * 13) * (1.15 - Math.abs(at - 0.55)), plate: !simple && rnd() > 0.45 };
+    });
+    const inner = 8 + rnd() * 6;
+    const plate = (x: number, r: number, stretch: number) => {
+      c.beginPath();
+      for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos((k * Math.PI) / 3) * r * stretch, Math.sin((k * Math.PI) / 3) * r);
+      c.closePath();
+    };
+    const arm = (wide: number) => {
+      c.lineWidth = wide * 1.5;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(R - tip, 0);
+      c.stroke();
+      c.lineWidth = wide;
+      for (const b of branches)
+        for (const s of [-1, 1]) {
+          const x = b.at + b.len * 0.5;
+          const y = s * b.len * 0.866;
+          c.beginPath();
+          c.moveTo(b.at, 0);
+          c.lineTo(x, y);
+          c.stroke();
+          if (b.plate) {
+            c.beginPath();
+            c.arc(x, y, 2.6, 0, 6.29);
+            c.stroke();
+          }
+        }
+      if (tip) {
+        plate(R - tip, tip, 1.05);
+        c.stroke();
+        plate(R - tip, tip * 0.5, 1.05);
+        c.stroke();
+      }
+    };
+    for (let k = 0; k < 6; k++) {
+      c.save();
+      c.rotate((k * Math.PI) / 3);
+      c.strokeStyle = ice;
+      c.fillStyle = ice;
+      c.globalAlpha = 0.22;
+      if (tip) {
+        plate(R - tip, tip, 1.05);
+        c.fill();
+      }
+      arm(simple ? 7 : 5); // soft body of the ice
+      c.globalAlpha = 0.95;
+      arm(simple ? 4 : 2.4);
+      c.strokeStyle = shine;
+      c.globalAlpha = 0.9;
+      c.translate(0, -0.7);
+      arm(simple ? 1.2 : 0.7);
+      c.restore();
+    }
+    c.strokeStyle = ice;
+    c.fillStyle = shine;
+    c.lineWidth = 2;
+    plate(0, inner, 1);
+    c.globalAlpha = 0.35;
+    c.fill();
+    c.globalAlpha = 1;
+    c.stroke();
+    plate(0, inner * 0.45, 1);
+    c.stroke();
+    // smaller copies (128, 64, 32 px), so little flakes stay smooth instead of grainy
+    const sizes = [cv];
+    for (let s = S / 2; s >= 32; s /= 2) {
+      const half = document.createElement("canvas");
+      half.width = half.height = s;
+      half.getContext("2d")!.drawImage(sizes[sizes.length - 1], 0, 0, s, s);
+      sizes.push(half);
+    }
+    return sizes;
+  });
+}
+
+/** Falling crystals plus short-lived loose bits of snow (puffs). */
 export class Snowfall {
   flakes: Flake[] = [];
   bits: Bit[] = [];
@@ -111,8 +210,17 @@ export class Snowfall {
     for (let i = 0; i < count; i++) this.flakes.push(this.make(Math.random() * h));
   }
   private make(y: number): Flake {
-    const near = Math.random() ** 2.2;
-    return { x: Math.random() * this.w, y, r: 0.8 + near * 2.4, v: 22 + near * 58, p: Math.random() * 6.28 };
+    const near = Math.random() ** 1.9;
+    return {
+      x: Math.random() * this.w,
+      y,
+      r: 4 + near * 18,
+      v: 20 + near * 38,
+      p: Math.random() * 6.28,
+      rot: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 0.9,
+      kind: near < 0.12 ? Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * (KINDS - 2)),
+    };
   }
   puff(x: number, y: number, n: number, speed = 60, up = 40) {
     for (let i = 0; i < n && this.bits.length < 420; i++) {
@@ -126,10 +234,11 @@ export class Snowfall {
     this.wind *= Math.exp(-dt * 1.4);
     for (const f of this.flakes) {
       f.y += f.v * dt;
-      f.x += (Math.sin(t * 0.7 + f.p) * 9 + this.wind * (0.4 + f.r * 0.3)) * dt;
-      if (f.x < -6) f.x += this.w + 12;
-      if (f.x > this.w + 6) f.x -= this.w + 12;
-      if (f.y > floor(f.x)) Object.assign(f, this.make(-8));
+      f.x += (Math.sin(t * 0.6 + f.p) * 12 + this.wind * (0.4 + f.r * 0.06)) * dt;
+      f.rot += (f.vr + this.wind * 0.004) * dt;
+      if (f.x < -20) f.x += this.w + 40;
+      if (f.x > this.w + 20) f.x -= this.w + 40;
+      if (f.y > floor(f.x) + f.r) Object.assign(f, this.make(-20));
     }
     for (const b of this.bits) {
       b.vy += 130 * dt;
@@ -140,14 +249,19 @@ export class Snowfall {
     }
     this.bits = this.bits.filter((b) => b.life > 0);
   }
-  draw(ctx: CanvasRenderingContext2D, color: string) {
-    ctx.fillStyle = color;
+  drawFlakes(ctx: CanvasRenderingContext2D, sprites: HTMLCanvasElement[][], t: number) {
     for (const f of this.flakes) {
-      ctx.globalAlpha = 0.35 + (f.r / 3.2) * 0.55;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, 6.29);
-      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha = 0.45 + Math.min(0.5, f.r * 0.035);
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.scale(1, 0.72 + 0.28 * Math.cos(t * 0.8 + f.p)); // it tumbles a little
+      ctx.drawImage(sprites[f.kind][f.r > 17 ? 0 : f.r > 7 ? 1 : 2], -f.r, -f.r, f.r * 2, f.r * 2);
+      ctx.restore();
     }
+  }
+  drawBits(ctx: CanvasRenderingContext2D, color: string) {
+    ctx.fillStyle = color;
     for (const b of this.bits) {
       ctx.globalAlpha = clamp((b.life / b.max) * 1.4);
       ctx.beginPath();

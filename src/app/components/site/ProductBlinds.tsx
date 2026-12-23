@@ -1,41 +1,39 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { localizeProduct, productLink, products, type Product } from "../../data/products";
+import { productPages } from "../../data/productPages";
 import { screenSrcSet } from "../../data/grc360";
 import { useLang, useLocalize } from "../../i18n";
 import { Container } from "./primitives";
 import { ProductGrid } from "./ProductCard";
 
 /**
- * Products on the home page: one full-screen panel each. The next panel opens over the current one in horizontal slats,
- * like a blind, as the page scrolls. Texts and links come from data/products.ts, so a new product needs no change here;
- * PANEL only adds the background and picture (without an entry: the product's own mark on dark blue).
+ * Products on the home page: the list on the left, one picture frame on the right. While the block is held on screen,
+ * scrolling moves from product to product and the next picture opens over the last one in slats, like a blind.
+ * Names, the picture and the buttons are all links. Texts come from data/products.ts; SHOT adds pictures for products
+ * without one (no entry: the product's own mark on its colour).
  * Reduced motion or a very low window: the usual cards.
  */
-const SLATS = 11;
-const PANEL: Record<string, { bg: string; image?: { src: string; srcSet?: string }; mark?: string }> = {
-  GRC360: { bg: "linear-gradient(135deg,#04262F 0%,#0B5568 100%)" },
-  HackOS: {
-    bg: "linear-gradient(135deg,#1F0708 0%,#7A1817 100%)",
-    image: { src: "/projects/hackos/hero-1600.webp", srcSet: "/projects/hackos/hero-800.webp 800w, /projects/hackos/hero-1600.webp 1600w" },
-  },
-  Argos: { bg: "linear-gradient(135deg,#050F2B 0%,#12429F 100%)", mark: "/projects/argos/mark-512.webp" },
+const SLATS = 9;
+const SHOT: Record<string, { src: string; srcSet?: string; mark?: boolean }> = {
+  HackOS: { src: "/projects/hackos/hero-1600.webp", srcSet: "/projects/hackos/hero-800.webp 800w, /projects/hackos/hero-1600.webp 1600w" },
+  Argos: { src: "/projects/argos/mark-512.webp", mark: true },
 };
 const CARDS_ONLY = "(prefers-reduced-motion: reduce), (max-height: 540px)";
 
-/** Clip path of a blind that is `p` open (0–1): every slat opens upwards from its lower edge, the lowest slat first. */
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Clip path of a blind that is `p` open (0–1): the slats open downwards, one shortly after another. */
 function blind(p: number) {
   if (p <= 0) return "polygon(0 0, 0 0, 0 0)";
   if (p >= 1) return "none";
   const h = 100 / SLATS;
   const pts: string[] = [];
   for (let i = 0; i < SLATS; i++) {
-    const order = (SLATS - 1 - i) / SLATS;
-    const k = Math.min(1, Math.max(0, (p - order * 0.5) / 0.5));
-    const y1 = (i + 1) * h + (k === 1 ? 0.05 : 0);
-    const y0 = (i + 1) * h - k * h;
-    // each slat is a closed loop that starts and ends on the left edge, so the joins have no area
+    const k = ease(Math.min(1, Math.max(0, (p - (i / SLATS) * 0.35) / 0.65)));
+    const y0 = i * h;
+    const y1 = y0 + k * h + (k === 1 ? 0.05 : 0);
     pts.push(`0 ${y0}%`, `100% ${y0}%`, `100% ${y1}%`, `0 ${y1}%`, `0 ${y0}%`);
   }
   return `polygon(${pts.join(",")})`;
@@ -55,106 +53,163 @@ export function ProductBlinds() {
         <ProductGrid compact />
       </Container>
     );
-  return <Blinds />;
+  return <Stage />;
 }
 
-function Blinds() {
+/** A link inside the site or to the product's own site (new tab). */
+function Go({ link, className, children, ...rest }: { link: { to?: string; href?: string }; className?: string; children: React.ReactNode; tabIndex?: number; "aria-hidden"?: boolean }) {
+  const L = useLocalize();
+  return link.href ? (
+    <a href={link.href} target="_blank" rel="noopener noreferrer" className={className} {...rest}>
+      {children}
+    </a>
+  ) : (
+    <Link to={L(link.to ?? "/products")} className={className} {...rest}>
+      {children}
+    </Link>
+  );
+}
+
+function Stage() {
   const ref = useRef<HTMLDivElement>(null);
-  const panels = useRef<(HTMLElement | null)[]>([]);
+  const shots = useRef<(HTMLElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  const lang = useLang();
   const n = products.length;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const paint = (p: number) => {
-    // each change takes 70% of its share of the scroll; the rest is time to read
     const at = p * (n - 1);
-    panels.current.forEach((el, i) => {
-      if (el && i) el.style.clipPath = blind((at - (i - 1) - 0.2) / 0.7);
+    shots.current.forEach((el, i) => {
+      if (!el || !i) return;
+      const k = Math.min(1, Math.max(0, (at - (i - 1) - 0.22) / 0.56));
+      el.style.clipPath = blind(k);
+      const img = el.querySelector("img");
+      if (img) img.style.transform = `scale(${1.08 - 0.08 * ease(k)})`;
     });
+    setActive(Math.round(at));
   };
   useMotionValueEvent(scrollYProgress, "change", paint);
   useEffect(() => paint(scrollYProgress.get()));
 
-  /** Keyboard: when a link in a covered panel gets focus, scroll to that panel. */
-  const reveal = (i: number) => {
+  const show = (i: number) => {
     const el = ref.current;
-    if (!el || !panels.current[i]?.querySelector(":focus-visible")) return;
+    if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * i) / (n - 1) });
+    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * i) / (n - 1), behavior: "smooth" });
   };
 
   return (
-    <div ref={ref} style={{ height: `${100 + (n - 1) * 110}svh` }}>
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        {products.map((p, i) => (
-          <article
-            key={p.name}
-            ref={(el) => {
-              panels.current[i] = el;
-            }}
-            onFocus={() => reveal(i)}
-            className="absolute inset-0 text-white"
-            style={{ background: PANEL[p.name]?.bg ?? "#0A1C3A", clipPath: i ? blind(0) : undefined } as CSSProperties}
-          >
-            <Panel p={p} />
-          </article>
-        ))}
+    <div ref={ref} style={{ height: `${100 + (n - 1) * 80}svh` }}>
+      <div className="sticky top-0 flex h-[100svh] items-center pt-[72px]">
+        <div className="mx-auto grid w-full max-w-[1360px] px-5 md:px-8 items-center gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:gap-14">
+          <ul className="order-2 border-b border-line lg:order-1">
+            {products.map((base, i) => {
+              const p = localizeProduct(base, lang);
+              const link = productLink(p, lang);
+              const own = productPages.find((x) => x.name === base.name)?.site;
+              const on = i === active;
+              return (
+                <li key={base.name} className="border-t border-line">
+                  <h3>
+                    <button
+                      type="button"
+                      aria-expanded={on}
+                      onClick={() => show(i)}
+                      className={`flex w-full items-center gap-3 py-3 text-left text-[clamp(22px,2.5vw,34px)] font-semibold leading-tight tracking-[-0.025em] transition-colors duration-300 lg:py-5 ${
+                        on ? "text-ink" : "text-ink-3 hover:text-ink"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full transition-transform duration-300 ${on ? "scale-100" : "scale-50 opacity-50"}`}
+                        style={{ background: p.color }}
+                      />
+                      {p.name}
+                      <span className="ml-auto text-[13px] font-medium tracking-normal text-ink-3">{p.status}</span>
+                    </button>
+                  </h3>
+                  <div
+                    ref={(el) => {
+                      if (el) el.inert = !on; // closed texts cannot take focus
+                    }}
+                    className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-[42ch] text-[16px] leading-[1.6] text-ink-2">{p.summary}</p>
+                      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pb-5 pt-4 lg:pb-7 lg:pt-5">
+                        <Go
+                          link={link}
+                          className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-medium text-on-brand transition-colors hover:bg-brand-hover"
+                        >
+                          {link.label}
+                          <span className="sr-only">
+                            : {p.name}
+                            {link.href && (lang === "az" ? " (yeni tabda açılır)" : " (opens in a new tab)")}
+                          </span>
+                          <span aria-hidden>{link.href ? "↗" : "→"}</span>
+                        </Go>
+                        {own && !link.href && (
+                          <Go link={{ href: own }} className="link-line text-[15px] font-medium text-brand-ink">
+                            {new URL(own).hostname.replace("www.", "")} <span aria-hidden>↗</span>
+                          </Go>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="relative order-1 aspect-[16/10] max-h-[36svh] w-full overflow-hidden rounded-[var(--r-xl)] border border-line bg-surface-2 shadow-[var(--e3)] lg:order-2 lg:max-h-[68svh]">
+            {products.map((base, i) => (
+              <div
+                key={base.name}
+                ref={(el) => {
+                  shots.current[i] = el;
+                }}
+                className="absolute inset-0"
+                style={{ clipPath: i ? blind(0) : undefined }}
+              >
+                <Shot p={base} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function Panel({ p: base }: { p: Product }) {
+/** Picture of one product; pressing it opens the product (the button in the list is the link for keyboards and screen readers). */
+function Shot({ p: base }: { p: Product }) {
   const lang = useLang();
-  const L = useLocalize();
   const p = localizeProduct(base, lang);
-  const link = productLink(p, lang);
-  const look = PANEL[base.name];
-  const img = look?.image ?? (p.image && { src: p.image.src, srcSet: screenSrcSet(p.image.src) });
-  const cls =
-    "mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0A0E16] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-white md:mt-9";
-  const inner = (
-    <>
-      {link.label}
-      <span className="sr-only">: {p.name}</span>
-      <span aria-hidden>{link.href ? "↗" : "→"}</span>
-      {link.href && <span className="sr-only">{lang === "az" ? " (yeni tabda açılır)" : " (opens in a new tab)"}</span>}
-    </>
-  );
+  const shot: { src: string; srcSet?: string; mark?: boolean } | undefined =
+    SHOT[base.name] ?? (p.image ? { src: p.image.src, srcSet: screenSrcSet(p.image.src) } : p.mark && { src: p.mark.src, mark: true });
+  const tint = p.color ?? "var(--brand)";
   return (
-    <div className="mx-auto grid h-full max-w-[1360px] grid-rows-[auto_minmax(0,1fr)] gap-8 px-5 pt-[104px] md:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1 lg:items-center lg:gap-14 lg:pt-[72px]">
-      <div>
-        <h3 className="text-[clamp(44px,7vw,104px)] font-semibold leading-none tracking-[-0.035em] text-white">{p.name}</h3>
-        <p className="mt-4 text-[15px] font-medium text-white/80">
-          {p.status}
-          {p.statusNote ? ` · ${p.statusNote}` : ""}
-        </p>
-        <p className="mt-4 max-w-[36ch] text-[clamp(17px,1.6vw,22px)] leading-[1.5] text-white/90">{p.summary}</p>
-        {link.href ? (
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
-            {inner}
-          </a>
-        ) : (
-          <Link to={L(link.to ?? "/products")} className={cls}>
-            {inner}
-          </Link>
-        )}
-      </div>
-      {img ? (
-        <div className="relative h-full min-h-0 lg:h-[62svh]">
+    <Go
+      link={productLink(p, lang)}
+      tabIndex={-1}
+      aria-hidden
+      className="flex h-full w-full items-center justify-center"
+    >
+      {shot && (
+        <span
+          className="flex h-full w-full items-center justify-center"
+          style={{ background: shot.mark ? `linear-gradient(135deg, color-mix(in srgb, ${tint} 35%, #050F2B), ${tint})` : "var(--surface)" }}
+        >
           <img
-            src={img.src}
-            srcSet={img.srcSet}
-            sizes="(min-width: 1024px) 60vw, 130vw"
-            alt={p.image?.alt ?? ""}
+            src={shot.src}
+            srcSet={shot.srcSet}
+            sizes="(min-width: 1024px) 720px, 100vw"
+            alt=""
             loading="lazy"
             decoding="async"
-            className="absolute left-0 top-0 h-auto w-[130%] max-w-none rounded-[var(--r-lg)] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] lg:h-full lg:w-auto"
+            className={shot.mark ? "h-[56%] w-auto object-contain" : "h-full w-full object-cover object-left-top"}
           />
-        </div>
-      ) : (
-        <div className="flex h-full min-h-0 items-center justify-center pb-8">
-          <img src={look?.mark ?? p.mark?.src} alt="" loading="lazy" decoding="async" className="max-h-[80%] w-[min(58vw,400px)] object-contain" />
-        </div>
+        </span>
       )}
-    </div>
+    </Go>
   );
 }

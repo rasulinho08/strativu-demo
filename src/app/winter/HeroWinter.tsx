@@ -1,85 +1,104 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { site } from "../data/site";
 import { useLang, useT } from "../i18n";
-import { Snowfall, clamp, drawLedges, fitCanvas, growLedges, runWhileVisible, scanText, smooth, wipeLedges, type Ledge } from "./snow";
+import { Garland } from "./garland";
+import { Snowfall, clamp, crystalSprites, drawLedges, fitCanvas, growLedges, runWhileVisible, scanText, smooth, wipeLedges, type Ledge } from "./snow";
+import { Snowman } from "./snowman";
+import { makeTree, type Tree } from "./tree";
 
 /**
- * Winter layer of the home hero (sits over the section, ignores the pointer except on its two buttons):
- *  - the tree: five Strativu marks stacked by size, each turning on its own; the mark's three spheres are the lights;
- *  - snow falls, settles on the headline's letters and on the ground; moving the pointer over the headline brushes it off;
- *  - pressing the tree shakes the snow off it.
- * Wide screens: the tree stands left of the headline. Narrow ones: it stands in a strip below the buttons.
+ * Winter layer of the home hero. Two canvases: crystals fall behind the text; the fairy lights, tree, snowman and the snow
+ * lying on the headline are in front of it.
+ *  - fairy lights (garland.ts): swing when the pointer passes, press a bulb to send a wave of colour;
+ *  - tree (tree.ts): press it to shake the snow off and change its lights;
+ *  - snowman (snowman.ts): roll three snowballs (drag, arrow keys or one press each);
+ *  - headline: snow settles on the letters, the pointer brushes it off.
+ * Wide screens: tree left, snowman right of the text. Narrow ones: both stand in a strip below the buttons.
  */
-const TIERS = [0.4, 0.55, 0.7, 0.85, 1];
-const RATIO = 144 / 207;
-/** Sphere centres in the mark image (share of width / height). */
-const LIGHTS = [
-  [0.5, 0.096],
-  [0.087, 0.6],
-  [0.917, 0.6],
+const STEPS = [
+  { en: "Find the problem", az: "Problemi tap" },
+  { en: "Build the solution", az: "Həlli qur" },
+  { en: "Prove the value", az: "Dəyəri sübut et" },
 ];
 const COLORS = {
-  light: { flake: "#8FB2E2", cap: "#C3D9F6", ground: ["#D3E3F8", "rgba(228,238,251,0)"], trunk: "#33425C" },
-  dark: { flake: "#DCE9FF", cap: "#EAF2FF", ground: ["#1E3459", "rgba(10,20,40,0)"], trunk: "#31435F" },
+  light: { ice: "#5C8FD6", shine: "#EAF3FF", bit: "#A9C6EE", cap: "#C3D9F6", ground: ["#D3E3F8", "rgba(228,238,251,0)"] },
+  dark: { ice: "#BFD8FF", shine: "#FFFFFF", bit: "#E3EDFF", cap: "#EAF2FF", ground: ["#2A4470", "rgba(10,20,40,0)"] },
 };
 
 export default function HeroWinter() {
+  const backRef = useRef<HTMLCanvasElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const treeRef = useRef<HTMLButtonElement>(null);
+  const ballRef = useRef<HTMLButtonElement>(null);
+  const manRef = useRef<HTMLButtonElement>(null);
+  const againRef = useRef<HTMLButtonElement>(null);
+  const [step, setStep] = useState(0);
   const reduce = useReducedMotion();
   const lang = useLang();
   const t = useT();
 
   useEffect(() => {
-    const cv = cvRef.current;
-    const btn = treeRef.current;
-    const host = cv?.closest("section");
-    const h1 = host?.querySelector("h1");
-    if (!cv || !btn || !host || !h1) return;
+    const cv = cvRef.current!;
+    const back = backRef.current!;
+    const treeBtn = treeRef.current!;
+    const ballBtn = ballRef.current!;
+    const manBtn = manRef.current!;
+    const again = againRef.current!;
+    const host = cv.closest("section")!;
+    const h1 = host.querySelector("h1")!;
 
     let ctx = fitCanvas(cv, 1, 1);
+    let bctx = fitCanvas(back, 1, 1);
     let W = 1;
     let H = 1;
     let snow = new Snowfall(0, 1, 1);
     let ledges: Ledge[] = [];
-    let tree = { x: 0, base: 0, w: 0, h: 0 };
-    let load = 0.25; // snow on the branches, 0..1
+    let tree: Tree | null = null;
+    let treeAt = { x: 0, y: 0 };
+    let garland: Garland | null = null;
+    let man: Snowman | null = null;
+    let load = 0.55;
     let shake = 0;
+    let lean = 0;
+    let mood = 0;
     let born = -1;
     let lastScroll = window.scrollY;
-    const spin = TIERS.map(() => 0);
+    const sprites = { light: crystalSprites(COLORS.light.ice, COLORS.light.shine), dark: crystalSprites(COLORS.dark.ice, COLORS.dark.shine) };
 
-    const mark = new Image();
-    mark.src = site.logo.mark2x;
-    mark.onload = () => reduce && still();
-
-    const ground = (x: number) => H - 30 - Math.sin(x * 0.0042 + 1.1) * 9 - Math.sin(x * 0.011) * 4;
+    const ground = (x: number) => H - 34 - Math.sin(x * 0.0042 + 1.1) * 8 - Math.sin(x * 0.011) * 4;
 
     const measure = () => {
       const r = host.getBoundingClientRect();
       W = r.width;
       H = r.height;
       ctx = fitCanvas(cv, W, H);
-      const size = parseFloat(getComputedStyle(h1).fontSize);
-      ledges = scanText(h1, r, clamp(size * 0.1, 3.5, 8));
+      bctx = fitCanvas(back, W, H);
+      ledges = scanText(h1, r, clamp(parseFloat(getComputedStyle(h1).fontSize) * 0.1, 3.5, 8));
       if (reduce) ledges.forEach((l) => l.cap.set(l.max));
       const left = Math.min(W / 2, ...ledges.map((l) => l.x0));
-      const side = W >= 1024;
-      const w = side ? clamp(left - 70, 110, 250) : 132;
-      const h = treeHeight(w);
-      const x = side ? Math.max(w / 2 + 22, left / 2) : W * 0.27;
-      tree = { x, base: ground(x) + 6, w, h };
-      Object.assign(btn.style, { left: `${x - w / 2}px`, top: `${tree.base - h}px`, width: `${w}px`, height: `${h}px` });
-      snow = new Snowfall(reduce ? 0 : Math.round(clamp((W * H) / 11000, 32, 120)), W, H);
+      const wide = W >= 1024;
+      const tw = wide ? clamp(left - 56, 150, 290) : 116;
+      tree = makeTree(tw);
+      treeAt = { x: wide ? Math.max(tw / 2 + 18, left / 2) : W * 0.18, y: ground(W * 0.1) + 8 };
+      Object.assign(treeBtn.style, { left: `${treeAt.x - tw / 2}px`, top: `${treeAt.y - tree.h}px`, width: `${tw}px`, height: `${tree.h}px` });
+      snow = new Snowfall(Math.round(clamp((W * H) / 17000, 22, 78)), W, H);
+      garland = new Garland(W);
+      const R = wide ? clamp(W * 0.032, 32, 54) : clamp(W * 0.088, 30, 44);
+      man = new Snowman(W * (wide ? 0.905 : 0.8), W * (wide ? 0.725 : 0.5), W, R, ground, snow, setStep, reduce ? 3 : (man?.step ?? 0));
+      if (reduce) man.whenReady(still);
+      const top = man.slot(2);
+      const mh = ground(man.homeX) - top.y + top.r;
+      Object.assign(manBtn.style, { left: `${man.homeX - R}px`, top: `${top.y - top.r}px`, width: `${R * 2}px`, height: `${mh}px` });
+      Object.assign(again.style, { left: `${man.homeX}px`, top: `${top.y - top.r * 2.9}px` });
     };
 
-    const treeHeight = (w: number) => TIERS.reduce((s, k, i) => s + k * w * RATIO * (i ? 0.52 : 1), 0) + w * 0.12;
-
     const draw = (time: number) => {
-      const c = COLORS[document.documentElement.classList.contains("dark") ? "dark" : "light"];
+      const dark = document.documentElement.classList.contains("dark");
+      const c = COLORS[dark ? "dark" : "light"];
+      bctx.clearRect(0, 0, W, H);
+      snow.drawFlakes(bctx, sprites[dark ? "dark" : "light"], time);
       ctx.clearRect(0, 0, W, H);
-      const g = ctx.createLinearGradient(0, H - 48, 0, H);
+      const g = ctx.createLinearGradient(0, H - 50, 0, H);
       g.addColorStop(0, c.ground[0]);
       g.addColorStop(1, c.ground[1]);
       ctx.fillStyle = g;
@@ -88,162 +107,203 @@ export default function HeroWinter() {
       for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, ground(x));
       ctx.lineTo(W, H);
       ctx.fill();
-
-      if (mark.complete && mark.naturalWidth) {
-        ctx.fillStyle = c.trunk;
-        ctx.fillRect(tree.x - tree.w * 0.035, tree.base - tree.w * 0.24, tree.w * 0.07, tree.w * 0.24);
-        let bottom = tree.base - tree.w * 0.12;
-        for (let i = TIERS.length - 1; i >= 0; i--) {
-          const w = TIERS[i] * tree.w;
-          const h = w * RATIO;
-          // tiers drop in one after another, the lowest first
-          const k = reduce ? 1 : clamp((time - born - (TIERS.length - 1 - i) * 0.16) / 0.55);
-          if (k > 0) {
-            const dir = i % 2 ? -1 : 1;
-            const sway = reduce ? 0 : Math.sin(time * 0.55 + i * 0.8) * 0.3;
-            const yaw = sway + spin[i] * dir + Math.sin(time * 34 + i) * shake * 0.25;
-            const cos = Math.cos(yaw);
-            const sx = Math.sign(cos || 1) * Math.max(0.06, Math.abs(cos));
-            ctx.save();
-            ctx.globalAlpha = k;
-            ctx.translate(tree.x + Math.sin(time * 40 + i) * shake * 3, bottom - (1 - smooth(k)) * 60);
-            ctx.scale(sx, 1);
-            ctx.drawImage(mark, -w / 2, -h, w, h);
-            // snow on the two shoulders of the mark
-            if (load > 0.03) {
-              ctx.strokeStyle = c.cap;
-              ctx.lineCap = "round";
-              ctx.lineWidth = Math.max(0.5, load * w * 0.034);
-              for (const s of [-1, 1]) {
-                ctx.beginPath();
-                ctx.moveTo(s * w * 0.068, -h * 0.79);
-                ctx.quadraticCurveTo(s * w * 0.15, -h * 0.56, s * w * 0.345, -h * 0.485);
-                ctx.stroke();
-              }
-            }
-            LIGHTS.forEach(([lx, ly], j) => {
-              const on = 0.35 + 0.65 * Math.max(0, Math.sin(time * 1.5 + i * 1.9 + j * 2.4)) + shake * 0.4;
-              const rr = w * 0.13;
-              const px = (lx - 0.5) * w;
-              const py = (ly - 1) * h;
-              const glow = ctx.createRadialGradient(px, py, 0, px, py, rr);
-              glow.addColorStop(0, `rgba(255,236,190,${clamp(on) * 0.95})`);
-              glow.addColorStop(0.35, `rgba(255,205,110,${clamp(on) * 0.45})`);
-              glow.addColorStop(1, "rgba(255,205,110,0)");
-              ctx.fillStyle = glow;
-              ctx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
-            });
-            ctx.restore();
-          }
-          bottom -= h * 0.52;
-        }
-      }
+      const grow = reduce ? 1 : smooth(clamp((time - born) / 0.8));
+      if (grow > 0) tree?.draw(ctx, treeAt.x, treeAt.y, time, { load, shake, lean, mood, grow });
+      man?.draw(ctx, time, dark);
       drawLedges(ctx, ledges, c.cap);
-      snow.draw(ctx, c.flake);
+      garland?.draw(ctx, time, dark);
+      snow.drawBits(ctx, c.bit);
     };
-
-    const still = () => {
-      load = 0.8;
-      draw(2);
-    };
+    const still = () => draw(2);
 
     const frame = (dt: number, time: number) => {
-      if (born < 0) born = time + 0.3;
+      if (born < 0) born = time + 0.1;
       const y = window.scrollY;
       const dy = clamp(y - lastScroll, -120, 120);
       lastScroll = y;
-      snow.wind += dy * 0.5;
-      // one full turn per tier, one tier after another, so the tree keeps its shape
-      const turn = (i: number) => smooth(clamp((y / H) * 2.4 - i * 0.35)) * Math.PI * 2;
-      for (let i = 0; i < spin.length; i++) spin[i] += (turn(i) - spin[i]) * Math.min(1, dt * (2.4 + i * 0.7));
-      shake *= Math.exp(-dt * 3.2);
-      load = Math.min(1, load + dt * 0.035);
+      snow.wind = clamp(snow.wind + dy * 0.4, -160, 160);
+      shake *= Math.exp(-dt * 2.6);
+      lean += (clamp(snow.wind * 0.0006, -0.05, 0.05) + Math.sin(time * 0.8) * 0.006 - lean) * Math.min(1, dt * 3);
+      load = Math.min(1, load + dt * 0.03);
       growLedges(ledges, dt);
+      garland?.step(dt, time, snow.wind);
+      man?.update(dt);
       snow.step(dt, time, ground);
       draw(time);
+      if (man && man.step < 3) {
+        const p = man.ballPos();
+        const d = Math.max(52, man.ball.r * 2 + 14);
+        ballBtn.style.width = ballBtn.style.height = `${d}px`;
+        ballBtn.style.transform = `translate(${p.x - d / 2}px, ${p.y - d / 2}px)`;
+      }
     };
 
+    // ── input ──
     const onShake = () => {
+      if (!tree) return;
       shake = 1;
-      const n = Math.round(12 + load * 26);
-      let y = tree.base - tree.w * 0.2;
-      for (let i = TIERS.length - 1; i >= 0; i--) {
-        for (let k = 0; k < n / 4; k++) snow.puff(tree.x + (Math.random() - 0.5) * TIERS[i] * tree.w, y, 2, 70, 30);
-        y -= TIERS[i] * tree.w * RATIO * 0.52;
+      mood++;
+      const n = Math.round(10 + load * 40);
+      for (let k = 0; k < n; k++) {
+        const u = Math.random();
+        snow.puff(treeAt.x + (Math.random() - 0.5) * tree.w * (0.15 + 0.8 * u), treeAt.y - tree.h * (0.93 - 0.75 * u), 1, 60, 20);
       }
       load = 0;
     };
-    let px = 0;
-    const onMove = (e: PointerEvent) => {
+    let last = { x: 0, y: 0 };
+    const local = (e: PointerEvent) => {
       const r = cv.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      snow.wind += clamp((x - px) * 0.12, -8, 8);
-      px = x;
-      const off = wipeLedges(ledges, x, y, 26);
-      if (off > 3) snow.puff(x, y - 8, Math.min(8, Math.ceil(off / 8)), 60, 30);
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
+    const onMove = (e: PointerEvent) => {
+      const p = local(e);
+      const vx = p.x - last.x;
+      const vy = p.y - last.y;
+      last = p;
+      snow.wind += clamp(vx * 0.08, -6, 6);
+      garland?.push(p.x, p.y, vx, vy);
+      host.style.cursor = garland?.near(p.x, p.y) ? "pointer" : "";
+      if (man) {
+        const h = man.slot(2);
+        man.look = { x: clamp((p.x - h.x) / (W * 0.25), -1, 1), y: clamp((p.y - h.y) / (H * 0.35), -1, 1) };
+      }
+      const off = wipeLedges(ledges, p.x, p.y, 26);
+      if (off > 3) snow.puff(p.x, p.y - 8, Math.min(8, Math.ceil(off / 8)), 60, 30);
+    };
+    const onPress = (e: PointerEvent) => {
+      const p = local(e);
+      const b = garland?.near(p.x, p.y);
+      if (b) garland!.press(b);
+    };
+    let drag: { id: number; dx: number; moved: number } | null = null;
+    let skipClick = false;
+    const down = (e: PointerEvent) => {
+      if (!man || man.ball.hop || man.step > 2) return;
+      man.auto = false;
+      drag = { id: e.pointerId, dx: e.clientX - man.ball.x, moved: 0 };
+      ballBtn.setPointerCapture(e.pointerId);
+    };
+    const dragMove = (e: PointerEvent) => {
+      if (!man || !drag || drag.id !== e.pointerId) return;
+      const d = e.clientX - drag.dx - man.ball.x;
+      drag.moved += Math.abs(d);
+      man.roll(d);
+      if (man.ball.hop) {
+        drag = null;
+        skipClick = true;
+      }
+    };
+    const up = () => {
+      if (drag) skipClick = drag.moved > 6;
+      drag = null;
+    };
+    const click = () => {
+      if (!skipClick && man) man.auto = true;
+      skipClick = false;
+    };
+    const key = (e: KeyboardEvent) => {
+      if (!man || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      man.auto = false;
+      man.roll(e.key === "ArrowRight" ? 20 : -20);
+    };
+    const poke = () => man?.poke();
+    const restart = () => man?.reset();
 
     let stop = () => {};
     let alive = true;
-    const boot = () => {
-      if (!alive) return;
-      measure();
-      if (reduce) still();
-      else stop = runWhileVisible(host, frame);
-    };
     // The headline rises into place on load: measure it once it has settled and its font is in.
-    const timer = window.setTimeout(() => document.fonts.ready.then(boot), 650);
+    const timer = window.setTimeout(
+      () =>
+        document.fonts.ready.then(() => {
+          if (!alive) return;
+          if (reduce) setStep(3);
+          measure();
+          if (reduce) still();
+          else stop = runWhileVisible(host, frame);
+        }),
+      650,
+    );
     let rz = 0;
     const ro = new ResizeObserver(() => {
       window.clearTimeout(rz);
       rz = window.setTimeout(() => {
-        const r = host.getBoundingClientRect();
-        if (Math.abs(r.width - W) < 1 && Math.abs(r.height - H) < 1) return;
-        if (W === 1) return;
+        if (W === 1 || (Math.abs(host.clientWidth - W) < 1 && Math.abs(host.clientHeight - H) < 1)) return;
         measure();
         if (reduce) still();
       }, 160);
     });
     ro.observe(host);
+    const off = new AbortController();
     if (!reduce) {
-      btn.addEventListener("click", onShake);
-      host.addEventListener("pointermove", onMove);
+      const o = { signal: off.signal };
+      treeBtn.addEventListener("click", onShake, o);
+      host.addEventListener("pointermove", onMove, o);
+      host.addEventListener("pointerdown", onPress, o);
+      ballBtn.addEventListener("pointerdown", down, o);
+      ballBtn.addEventListener("pointermove", dragMove, o);
+      ballBtn.addEventListener("pointerup", up, o);
+      ballBtn.addEventListener("pointercancel", up, o);
+      ballBtn.addEventListener("click", click, o);
+      ballBtn.addEventListener("keydown", key, o);
+      manBtn.addEventListener("click", poke, o);
+      again.addEventListener("click", restart, o);
     }
     return () => {
       alive = false;
       stop();
+      off.abort();
       window.clearTimeout(timer);
       window.clearTimeout(rz);
       ro.disconnect();
-      btn.removeEventListener("click", onShake);
-      host.removeEventListener("pointermove", onMove);
+      host.style.cursor = "";
+      setStep(0);
     };
   }, [reduce, lang]);
 
+  const tag = "whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1 text-[13px] font-medium text-ink shadow-[var(--e2)]";
   return (
-    <div className="pointer-events-none absolute inset-0 z-10">
-      <canvas ref={cvRef} aria-hidden className="absolute inset-0 h-full w-full" />
-      <button
-        ref={treeRef}
-        type="button"
-        tabIndex={reduce ? -1 : 0}
-        aria-hidden={reduce || undefined}
-        aria-label={t({ en: "Shake the snow off the tree", az: "Yolkanın qarını silkələ" })}
-        className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-lg)]"
-      />
-      <a
-        href="#new-year"
-        className="pointer-events-auto absolute bottom-[58px] left-[52%] flex items-center gap-3 rounded-full border border-line bg-surface/90 py-2 pl-2 pr-4 text-[14px] font-medium text-ink shadow-[var(--e2)] transition-colors hover:border-line-strong lg:bottom-14 lg:left-auto lg:right-[4vw]"
-      >
-        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden>
-          <circle cx="16" cy="16" r="14" fill="#E6F0FE" stroke="#BDD4FC" />
-          <circle cx="11.5" cy="13.5" r="1.7" fill="#0A0E16" />
-          <circle cx="20.5" cy="13.5" r="1.7" fill="#0A0E16" />
-          <path d="M15.5 16.5 L25 19 L15.5 20 Z" fill="#F0813A" />
-        </svg>
-        {t({ en: "Build a snowman", az: "Qar adamı düzəlt" })}
-      </a>
-    </div>
+    <>
+      <canvas ref={backRef} aria-hidden className="pointer-events-none absolute inset-0 z-0 h-full w-full" />
+      <div className="pointer-events-none absolute inset-0 z-10">
+        <canvas ref={cvRef} aria-hidden className="absolute inset-0 h-full w-full" />
+        <button
+          ref={treeRef}
+          type="button"
+          hidden={!!reduce}
+          aria-label={t({ en: "Shake the snow off the tree", az: "Yolkanın qarını silkələ" })}
+          className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-lg)]"
+        />
+        <button
+          ref={ballRef}
+          type="button"
+          hidden={step > 2 || !!reduce}
+          aria-label={t({ en: "Roll the snowball", az: "Qar topunu diyirlə" }) + (step < 3 ? `: ${STEPS[step][lang]}` : "")}
+          style={{ transform: "translateX(-300px)" }}
+          className="pointer-events-auto absolute left-0 top-0 cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing"
+        >
+          {step < 3 && (
+            <span aria-hidden className={`${tag} pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2`}>
+              {step === 0 ? t({ en: "Roll me", az: "Məni diyirlə" }) : STEPS[step][lang]}
+            </span>
+          )}
+        </button>
+        <button
+          ref={manRef}
+          type="button"
+          hidden={step < 3 || !!reduce}
+          aria-label={t({ en: "Say hello to the snowman", az: "Qar adamına salam ver" })}
+          className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-xl)]"
+        />
+        <button
+          ref={againRef}
+          type="button"
+          hidden={step < 3 || !!reduce}
+          className={`${tag} pointer-events-auto absolute -translate-x-1/2 -translate-y-full transition-colors hover:border-line-strong`}
+        >
+          {t({ en: "Build another", az: "Birini də düzəlt" })}
+        </button>
+      </div>
+    </>
   );
 }

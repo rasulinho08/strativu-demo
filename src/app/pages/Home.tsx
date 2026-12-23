@@ -13,7 +13,7 @@ import { isWinter } from "../winter/season";
 
 /** New Year look (10 December to 15 January, see winter/season.ts). Loaded only in season. */
 const HeroWinter = lazy(() => import("../winter/HeroWinter"));
-const NewYear = lazy(() => import("../winter/NewYear"));
+const YearTurn = lazy(() => import("../winter/YearTurn"));
 
 /**
  * Ana səhifə (Website Blueprint v2 → 03 Home): Hero (manifest) · What Strativu is · How we create value ·
@@ -52,7 +52,7 @@ export default function Home() {
           winter ? "pb-[310px] pt-[180px] lg:pb-[9svh] lg:pt-0" : "pb-[7svh] sm:pb-[12svh] md:pb-[9svh]"
         }`}
       >
-        <Container>
+        <Container className="relative z-[5]">
           {/* Statik loqo ilk kadrdan görünür (telefonda 3D yüklənənə qədər boş yer qalmasın); 3D loqo ekrana gələndə
               yavaşca solur. 3D qurulmayanda (reduce motion, WebGL yoxdur, zəif cihaz) yerində qalır (theme.css → .logo-intro). */}
           <img
@@ -177,7 +177,7 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* ── Products in the ecosystem: full-screen panels that change like a blind ── */}
+      {/* ── Products in the ecosystem: a list and one picture that changes like a blind ── */}
       <section className="pt-24 md:pt-36">
         <Container>
           <Duo
@@ -201,10 +201,10 @@ export default function Home() {
             </Reveal>
           </Duo>
         </Container>
-        <div className="mt-14 md:mt-20">
+        <div className="mt-6">
           <ProductBlinds />
         </div>
-        <Container className="py-16 md:py-24">
+        <Container className="pb-16 pt-6 md:pb-24">
           <p className="t-lead">{more.summary}</p>
           <div className="mt-3">
             <TextLink to={more.to ?? "/contact"}>{more.linkLabel}</TextLink>
@@ -212,15 +212,16 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* ── 2026 → 2027 and the snowman (in season only) ── */}
-      {winter && (
-        <Suspense fallback={<div id="new-year" className="h-[230svh]" />}>
-          <NewYear />
-        </Suspense>
-      )}
 
       {/* ── Closing: the 3D mark returns to centre above this ── */}
       <ClosingCTA
+        top={
+          winter && (
+            <Suspense fallback={null}>
+              <YearTurn />
+            </Suspense>
+          )
+        }
         title={t({ en: "Have a problem worth solving?", az: "Həll etməyə dəyər bir probleminiz var?" })}
         body={t({ en: "Tell us about it. We'd like to hear from you.", az: "Bizə danışın. Sizi eşitmək istəyirik." })}
       />
