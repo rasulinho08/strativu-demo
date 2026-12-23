@@ -11,8 +11,8 @@
  * AWS/GitHub kollektorları, Jira inteqrasiyası, AI funksiyaları.
  */
 
-/** GRC360-ın öz saytı (landing). Daimi domen qoşulanda yalnız bu iki sətri dəyişin. */
-export const GRC_SITE = { en: "https://landinggrc1.vercel.app/en/", az: "https://landinggrc1.vercel.app/" };
+/** GRC360-ın öz saytı. Ünvan dəyişsə, yalnız bu iki sətri dəyişin (məhsul kartı da buradan oxuyur). */
+export const GRC_SITE = { en: "https://grc360.strativu.com/en/", az: "https://grc360.strativu.com/" };
 
 /** GRC360 səhifələrinin ünvanları (bir yerdə; App.tsx, linklər və meta.ts bunu istifadə edir). */
 export const GRC = {

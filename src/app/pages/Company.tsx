@@ -187,7 +187,7 @@ export function Trust() {
                 body: (
                   <>
                     Tenant isolation at the query level, covered by regression tests; permissions per module and action, checked on the server; and a per-tenant system log.{" "}
-                    <a href={`${GRC_SITE.en}#security`} target="_blank" rel="noreferrer" className={INLINE_LINK}>
+                    <a href={`${GRC_SITE.en}security/`} target="_blank" rel="noreferrer" className={INLINE_LINK}>
                       Security on the GRC360 website
                     </a>
                   </>

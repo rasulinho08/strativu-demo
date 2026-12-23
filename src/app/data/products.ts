@@ -1,3 +1,5 @@
+import { GRC_SITE } from "./grc360";
+
 /**
  * Strativu ekosisteminin məhsulları. Siyahı buradan oxunur:
  *   - /products → bütün kartlar (+ "More to come" kartı)
@@ -35,7 +37,7 @@ export type Product = {
   image?: { src: string; alt: string; width: number; height: number };
   facts?: string[];
   /** Azərbaycanca mətnlər (/az səhifələri). Olmayan sahə ingiliscə qalır. */
-  az?: { name?: string; status?: string; statusNote?: string; summary?: string; linkLabel?: string; facts?: string[]; imageAlt?: string };
+  az?: { name?: string; status?: string; statusNote?: string; summary?: string; href?: string; linkLabel?: string; facts?: string[]; imageAlt?: string };
 };
 
 export const products: Product[] = [
@@ -44,8 +46,8 @@ export const products: Product[] = [
     status: "Early access",
     statusNote: "Opens January 2027",
     summary: "Risk, compliance and audit in one platform, on your own servers.",
-    // GRC360-ın öz saytı hazır olanda: bu sətri `href: "https://…"` ilə əvəz edin (kart linki yeni tabda, ↗ ilə açılacaq).
-    to: "/products/grc360",
+    // Kart GRC360-ın öz saytını açır (yeni tab, ↗). /products/grc360 səhifəsi birbaşa linklə işləməyə davam edir.
+    href: GRC_SITE.en,
     mark: { src: "/projects/grc360/grc360-mark-40.webp", width: 40, height: 40 },
     color: "#1A93AE",
     featured: true,
@@ -57,6 +59,7 @@ export const products: Product[] = [
     },
     facts: ["12 modules", "Azerbaijani and English", "On your servers or hosted"],
     az: {
+      href: GRC_SITE.az,
       status: "Erkən giriş",
       statusNote: "2027-ci ilin yanvarında açılır",
       summary: "Risk, uyğunluq və audit bir platformada, öz serverlərinizdə.",
@@ -114,6 +117,7 @@ export function localizeProduct(p: Product, lang: "en" | "az"): Product {
     status: a.status ?? p.status,
     statusNote: a.statusNote ?? p.statusNote,
     summary: a.summary ?? p.summary,
+    href: a.href ?? p.href,
     linkLabel: a.linkLabel ?? p.linkLabel,
     facts: a.facts ?? p.facts,
     image: p.image && a.imageAlt ? { ...p.image, alt: a.imageAlt } : p.image,
