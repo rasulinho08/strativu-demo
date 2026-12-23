@@ -49,7 +49,7 @@ export default function Home() {
       {/* ── Hero: the 3D mark is centred above this; the manifest sits below it ── */}
       <section
         className={`relative flex min-h-[100svh] flex-col items-center justify-end text-center ${
-          winter ? "pb-[310px] pt-[180px] lg:pb-[11svh] lg:pt-0" : "pb-[7svh] sm:pb-[12svh] md:pb-[9svh]"
+          winter ? "pb-[310px] pt-[180px] lg:pb-[9svh] lg:pt-0" : "pb-[7svh] sm:pb-[12svh] md:pb-[9svh]"
         }`}
       >
         <Container>
