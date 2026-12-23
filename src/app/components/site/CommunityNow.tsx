@@ -76,7 +76,7 @@ export function CommunityNow() {
   const newTab = <span className="sr-only">{t({ en: " (opens in a new tab)", az: " (yeni tabda açılır)" })}</span>;
 
   return (
-    <section className="pt-20 md:pt-28" aria-labelledby="community-now">
+    <section className="overflow-x-clip pt-20 md:pt-28" aria-labelledby="community-now">
       <Container>
         <Reveal>
           <div className={`grid items-center gap-x-14 gap-y-10 ${main?.images.length ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : ""}`}>
@@ -169,7 +169,7 @@ function Posters({ images, title }: { images: string[]; title: string }) {
       onFocus={() => setHold(true)}
       onBlur={() => setHold(false)}
       aria-label={t({ en: `Next poster (${front + 1} of ${n})`, az: `Növbəti poster (${front + 1} / ${n})` })}
-      className="relative mx-auto block aspect-[4/5] w-[min(74vw,380px)] cursor-pointer"
+      className="relative mx-auto block aspect-[4/5] w-[min(68vw,380px)] -translate-x-[7%] cursor-pointer"
     >
       {images.map((src, i) => {
         const at = (i - front + n) % n; // 0 = front
