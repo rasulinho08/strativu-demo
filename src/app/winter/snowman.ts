@@ -1,5 +1,5 @@
 import { site } from "../data/site";
-import { Snowfall, clamp, smooth } from "./snow";
+import { Puffs, clamp, smooth } from "./snow";
 
 /**
  * The snowman on the hero's snow: three balls to roll, one for each step of how Strativu works. A ball grows as it rolls and
@@ -22,7 +22,7 @@ export class Snowman {
     private maxX: number,
     public R: number,
     private ground: (x: number) => number,
-    private snow: Snowfall,
+    private snow: Puffs,
     private onStep: (n: number) => void,
     step = 0,
   ) {
@@ -104,6 +104,11 @@ export class Snowman {
     this.joy = Math.max(0, this.joy - dt * 0.7);
     this.eye.x += (this.look.x - this.eye.x) * Math.min(1, dt * 7);
     this.eye.y += (this.look.y - this.eye.y) * Math.min(1, dt * 7);
+  }
+
+  /** Something is moving fast enough to need every frame. */
+  get busy() {
+    return this.auto || this.ball.hop > 0 || this.joy > 0 || (this.step === 3 && this.awake < 1) || Math.abs(this.look.x - this.eye.x) + Math.abs(this.look.y - this.eye.y) > 0.02;
   }
 
   private drawBall(c: CanvasRenderingContext2D, x: number, y: number, r: number, rot: number) {

@@ -15,6 +15,7 @@ import { isWinter } from "../winter/season";
 /** New Year look (10 December to 15 January, see winter/season.ts). Loaded only in season. */
 const HeroWinter = lazy(() => import("../winter/HeroWinter"));
 const YearTurn = lazy(() => import("../winter/YearTurn"));
+const Baubles = lazy(() => import("../winter/Decor").then((m) => ({ default: m.Baubles })));
 
 /**
  * Ana səhifə (Website Blueprint v2 → 03 Home): Hero (manifest) · What Strativu is · How we create value ·
@@ -44,6 +45,12 @@ const STEPS = [
 export default function Home() {
   const t = useT();
   const winter = isWinter();
+  const baubles = (className: string) =>
+    winter && (
+      <Suspense fallback={null}>
+        <Baubles className={className} />
+      </Suspense>
+    );
   const more = localizeProduct(moreToCome, useLang());
   return (
     <>
@@ -115,7 +122,8 @@ export default function Home() {
       <CommunityNow />
 
       {/* ── The idea in one sentence: its words light up while scrolling ── */}
-      <section className="pb-10 pt-28 md:pb-16 md:pt-48">
+      <section className="relative pb-10 pt-28 md:pb-16 md:pt-48">
+        {baubles("right-[7%] hidden xl:flex")}
         <Container>
           <TextReveal
             className="max-w-[24ch] text-[clamp(32px,5vw,68px)] font-semibold leading-[1.12] tracking-[-0.028em] text-ink"
@@ -146,7 +154,8 @@ export default function Home() {
       </section>
 
       {/* ── How we create value: heading row, then three numbered columns ── */}
-      <section className="py-24 md:py-36">
+      <section className="relative py-24 md:py-36">
+        {baubles("left-[5%] hidden xl:flex")}
         <Container>
           <Duo
             head={
@@ -182,7 +191,8 @@ export default function Home() {
       </section>
 
       {/* ── Products in the ecosystem: a list and one picture that changes like a blind ── */}
-      <section className="pt-24 md:pt-36">
+      <section className="relative pt-24 md:pt-36">
+        {baubles("right-[7%] hidden xl:flex")}
         <Container>
           <Duo
             head={

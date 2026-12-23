@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "motion/react";
 import { Menu, X } from "lucide-react";
@@ -11,6 +11,12 @@ import { useRouteMeta } from "../site/Seo";
 import { ThemeToggle } from "../theme-toggle";
 import { site } from "../../data/site";
 import { LangSwitch, basePath, langOf, localize, type Lang } from "../../i18n";
+import { isWinter } from "../../winter/season";
+
+/** New Year look on every page (in season only, see winter/season.ts). */
+const SnowSky = lazy(() => import("../../winter/SnowSky"));
+const PageLights = lazy(() => import("../../winter/Decor").then((m) => ({ default: m.PageLights })));
+const FooterForest = lazy(() => import("../../winter/Decor").then((m) => ({ default: m.FooterForest })));
 
 /**
  * Main nav (Website Blueprint v2): Home · Products · About Us · Contact.
@@ -66,6 +72,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const lang = langOf(location.pathname);
   const L = (to: string) => localize(to, lang);
   useRouteMeta();
+  const [winter] = useState(() => isWinter());
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   /** Aşağı scroll edəndə header gizlənir, yuxarı edəndə qayıdır. */
@@ -167,6 +174,11 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen flex-col text-ink">
       <LogoScene />
+      {winter && (
+        <Suspense fallback={null}>
+          <SnowSky />
+        </Suspense>
+      )}
 
       <a
         href="#main"
@@ -302,12 +314,22 @@ export default function Layout({ children }: { children: ReactNode }) {
         )}
       </AnimatePresence>
 
-      <main id="main" ref={mainRef} className="relative z-10 flex-1">
+      <main id="main" ref={mainRef} className={`relative z-10 flex-1 ${winter ? "pb-[150px]" : ""}`}>
+        {winter && basePath(location.pathname) !== "/" && (
+          <Suspense fallback={null}>
+            <PageLights />
+          </Suspense>
+        )}
         <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>
       </main>
 
       {/* ─── Footer: minimal ─── */}
       <footer ref={footerRef} className="relative z-10 border-t border-line bg-[color-mix(in_srgb,var(--ground)_96%,transparent)]">
+        {winter && (
+          <Suspense fallback={null}>
+            <FooterForest />
+          </Suspense>
+        )}
         <Container className="py-12 md:py-14">
           <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-[minmax(0,5fr)_repeat(3,minmax(0,2fr))] md:gap-x-10">
             <div className="col-span-2 md:col-span-1">

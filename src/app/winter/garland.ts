@@ -1,4 +1,4 @@
-import { clamp } from "./snow";
+import { clamp, glowSprite } from "./snow";
 import { LAMP } from "./tree";
 
 /**
@@ -13,7 +13,7 @@ export class Garland {
   bulbs: Bulb[] = [];
   private wave = -1;
   private waveFrom = 0;
-  private glows = new Map<string, HTMLCanvasElement>();
+  private energy = 1;
 
   constructor(W: number) {
     const phone = W < 768;
@@ -73,8 +73,10 @@ export class Garland {
           }
         }
     }
+    this.energy = 0;
     for (const b of this.bulbs) {
       const p = this.ropes[b.rope].pts[b.i];
+      this.energy = Math.max(this.energy, Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy));
       b.va += (-b.a * 60 - (p.x - p.ox) * 26) * f - b.va * 2.2 * f;
       b.a = clamp(b.a + b.va * f, -1.2, 1.2);
       b.x = p.x - Math.sin(b.a) * 12;
@@ -114,21 +116,9 @@ export class Garland {
     this.wave = 0;
   }
 
-  private glow(color: string) {
-    let cv = this.glows.get(color);
-    if (!cv) {
-      cv = document.createElement("canvas");
-      cv.width = cv.height = 96;
-      const c = cv.getContext("2d")!;
-      const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
-      g.addColorStop(0, `${color}D0`);
-      g.addColorStop(0.3, `${color}55`);
-      g.addColorStop(1, `${color}00`);
-      c.fillStyle = g;
-      c.fillRect(0, 0, 96, 96);
-      this.glows.set(color, cv);
-    }
-    return cv;
+  /** A wave is running or the wire still swings. */
+  get busy() {
+    return this.wave >= 0 || this.energy > 0.25;
   }
 
   draw(c: CanvasRenderingContext2D, t: number, dark: boolean) {
@@ -149,7 +139,7 @@ export class Garland {
       if (lit) {
         c.globalAlpha = lit;
         const s = dark ? 62 : 48;
-        c.drawImage(this.glow(col), b.x - s / 2, b.y - s / 2, s, s);
+        c.drawImage(glowSprite(col), b.x - s / 2, b.y - s / 2, s, s);
         c.globalAlpha = 1;
       }
       c.save();

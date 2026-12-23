@@ -566,3 +566,47 @@ img.logo-anim-word.logo-clip-word { animation-name: logo-word-in-clipped; }
 @media (prefers-reduced-motion: reduce) {
   .logo-anim-mark, .logo-anim-word { animation: none; }
 }
+
+/* ── New Year (src/app/winter): crystals and baubles. Transform and opacity only, so the compositor does the work. ── */
+.snow-sky > span {
+  position: absolute;
+  top: -48px;
+  aspect-ratio: 1;
+  opacity: var(--o);
+  will-change: transform;
+  animation: snow-fall var(--dur) linear var(--delay) infinite;
+}
+.snow-sky i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  will-change: transform;
+  animation: snow-sway calc(var(--dur) * 0.37) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(100vh + 60px), 0); }
+}
+@keyframes snow-sway {
+  from { transform: translate3d(calc(var(--sway) * -1), 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--sway), 0, 0) rotate(var(--spin)); }
+}
+.bauble { transform-origin: 50% 0; animation: bauble-sway 5s ease-in-out infinite alternate; }
+.bauble-push { transform-origin: 50% 0; }
+.bauble-push[data-push] { animation: bauble-push 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+@keyframes bauble-sway {
+  from { transform: rotate(-2.2deg); }
+  to { transform: rotate(2.2deg); }
+}
+@keyframes bauble-push {
+  0% { transform: rotate(0); }
+  14% { transform: rotate(19deg); }
+  34% { transform: rotate(-13deg); }
+  54% { transform: rotate(8deg); }
+  74% { transform: rotate(-4deg); }
+  100% { transform: rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bauble, .bauble-push[data-push] { animation: none; }
+}

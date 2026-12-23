@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { localizeProduct, productLink, products, type Product } from "../../data/products";
@@ -7,18 +7,27 @@ import { screenSrcSet } from "../../data/grc360";
 import { useLang, useLocalize } from "../../i18n";
 import { Container } from "./primitives";
 import { ProductGrid } from "./ProductCard";
+import { isWinter } from "../../winter/season";
+
+const SnowCap = lazy(() => import("../../winter/Decor").then((m) => ({ default: m.SnowCap })));
 
 /**
  * Products on the home page: the list on the left, one picture frame on the right. While the block is held on screen,
  * scrolling moves from product to product and the next picture opens over the last one in slats, like a blind.
- * Names, the picture and the buttons are all links. Texts come from data/products.ts; SHOT adds pictures for products
- * without one (no entry: the product's own mark on its colour).
+ * Names, the picture and the buttons are all links. Texts come from data/products.ts; SHOT has the
+ * pictures (no entry: the product's screenshot, or its mark on its colour).
  * Reduced motion or a very low window: the usual cards.
  */
 const SLATS = 9;
+const set = (slug: string) => ({
+  src: `/projects/${slug}/set-1600.webp`,
+  srcSet: `/projects/${slug}/set-1000.webp 1000w, /projects/${slug}/set-1600.webp 1600w`,
+});
+/** One picture per product, composed from its real screens (sample data only). */
 const SHOT: Record<string, { src: string; srcSet?: string; mark?: boolean }> = {
-  HackOS: { src: "/projects/hackos/hero-1600.webp", srcSet: "/projects/hackos/hero-800.webp 800w, /projects/hackos/hero-1600.webp 1600w" },
-  Argos: { src: "/projects/argos/mark-512.webp", mark: true },
+  GRC360: set("grc360"),
+  HackOS: set("hackos"),
+  Argos: set("argos"),
 };
 const CARDS_ONLY = "(prefers-reduced-motion: reduce), (max-height: 540px)";
 
@@ -77,19 +86,21 @@ function Stage() {
   const lang = useLang();
   const n = products.length;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const drawn = useRef<number[]>([]);
   const paint = (p: number) => {
     const at = p * (n - 1);
     shots.current.forEach((el, i) => {
       if (!el || !i) return;
       const k = Math.min(1, Math.max(0, (at - (i - 1) - 0.22) / 0.56));
+      if (drawn.current[i] === k) return; // only the picture that is changing is touched
+      drawn.current[i] = k;
       el.style.clipPath = blind(k);
-      const img = el.querySelector("img");
-      if (img) img.style.transform = `scale(${1.08 - 0.08 * ease(k)})`;
     });
     setActive(Math.round(at));
   };
   useMotionValueEvent(scrollYProgress, "change", paint);
-  useEffect(() => paint(scrollYProgress.get()));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => paint(scrollYProgress.get()), []);
 
   const show = (i: number) => {
     const el = ref.current;
@@ -160,7 +171,13 @@ function Stage() {
               );
             })}
           </ul>
-          <div className="relative order-1 aspect-[16/10] max-h-[36svh] w-full overflow-hidden rounded-[var(--r-xl)] border border-line bg-surface-2 shadow-[var(--e3)] lg:order-2 lg:max-h-[68svh]">
+          <div className="relative order-1 lg:order-2">
+          {isWinter() && (
+            <Suspense fallback={null}>
+              <SnowCap />
+            </Suspense>
+          )}
+          <div className="relative aspect-[16/10] max-h-[36svh] w-full overflow-hidden rounded-[var(--r-xl)] bg-surface-2 shadow-[var(--e3)] [contain:paint] lg:max-h-[68svh]">
             {products.map((base, i) => (
               <div
                 key={base.name}
@@ -168,11 +185,12 @@ function Stage() {
                   shots.current[i] = el;
                 }}
                 className="absolute inset-0"
-                style={{ clipPath: i ? blind(0) : undefined }}
+                
               >
                 <Shot p={base} />
               </div>
             ))}
+          </div>
           </div>
         </div>
       </div>
@@ -206,7 +224,7 @@ function Shot({ p: base }: { p: Product }) {
             alt=""
             loading="lazy"
             decoding="async"
-            className={shot.mark ? "h-[56%] w-auto object-contain" : "h-full w-full object-cover object-left-top"}
+            className={shot.mark ? "h-[56%] w-auto object-contain" : "h-full w-full object-cover"}
           />
         </span>
       )}

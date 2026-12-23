@@ -2,18 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { useLang, useT } from "../i18n";
 import { Garland } from "./garland";
-import { Snowfall, clamp, crystalSprites, drawLedges, fitCanvas, growLedges, runWhileVisible, scanText, smooth, wipeLedges, type Ledge } from "./snow";
+import { Puffs, clamp, drawLedges, growLedges, placeCanvas, runWhileVisible, scanText, smooth, wipeLedges, type Ledge } from "./snow";
 import { Snowman } from "./snowman";
 import { makeTree, type Tree } from "./tree";
 
 /**
- * Winter layer of the home hero. Two canvases: crystals fall behind the text; the fairy lights, tree, snowman and the snow
- * lying on the headline are in front of it.
+ * Winter layer of the home hero (the falling crystals are site-wide: SnowSky.tsx).
  *  - fairy lights (garland.ts): swing when the pointer passes, press a bulb to send a wave of colour;
  *  - tree (tree.ts): press it to shake the snow off and change its lights;
  *  - snowman (snowman.ts): roll three snowballs (drag, arrow keys or one press each);
  *  - headline: snow settles on the letters, the pointer brushes it off.
  * Wide screens: tree left, snowman right of the text. Narrow ones: both stand in a strip below the buttons.
+ *
+ * Cost: each part has its own small canvas and its own pace. At rest the lights and the tree redraw ~20 times a second and
+ * nothing else does; a part runs at full speed only while it is being touched. Parts off screen do not draw at all.
  */
 const STEPS = [
   { en: "Find the problem", az: "Problemi tap" },
@@ -21,13 +23,14 @@ const STEPS = [
   { en: "Prove the value", az: "Dəyəri sübut et" },
 ];
 const COLORS = {
-  light: { ice: "#5C8FD6", shine: "#EAF3FF", bit: "#A9C6EE", cap: "#C3D9F6", ground: ["#D3E3F8", "rgba(228,238,251,0)"] },
-  dark: { ice: "#BFD8FF", shine: "#FFFFFF", bit: "#E3EDFF", cap: "#EAF2FF", ground: ["#2A4470", "rgba(10,20,40,0)"] },
+  light: { bit: "#A9C6EE", cap: "#C3D9F6", ground: ["#D3E3F8", "rgba(228,238,251,0)"] },
+  dark: { bit: "#E3EDFF", cap: "#EAF2FF", ground: ["#2A4470", "rgba(10,20,40,0)"] },
 };
+const REST = 1 / 20;
+type Layer = ReturnType<typeof placeCanvas>;
 
 export default function HeroWinter() {
-  const backRef = useRef<HTMLCanvasElement>(null);
-  const cvRef = useRef<HTMLCanvasElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<HTMLButtonElement>(null);
   const ballRef = useRef<HTMLButtonElement>(null);
   const manRef = useRef<HTMLButtonElement>(null);
@@ -38,32 +41,38 @@ export default function HeroWinter() {
   const t = useT();
 
   useEffect(() => {
-    const cv = cvRef.current!;
-    const back = backRef.current!;
+    const box = boxRef.current!;
+    const cvs = Array.from(box.querySelectorAll("canvas"));
     const treeBtn = treeRef.current!;
     const ballBtn = ballRef.current!;
     const manBtn = manRef.current!;
     const again = againRef.current!;
-    const host = cv.closest("section")!;
+    const host = box.closest("section")!;
     const h1 = host.querySelector("h1")!;
 
-    let ctx = fitCanvas(cv, 1, 1);
-    let bctx = fitCanvas(back, 1, 1);
     let W = 1;
     let H = 1;
-    let snow = new Snowfall(0, 1, 1);
+    let L: Record<"ground" | "caps" | "tree" | "man" | "lights" | "puffs", Layer> | null = null;
+    let lightsH = 0;
     let ledges: Ledge[] = [];
     let tree: Tree | null = null;
     let treeAt = { x: 0, y: 0 };
     let garland: Garland | null = null;
     let man: Snowman | null = null;
+    let wind = 0;
     let load = 0.55;
     let shake = 0;
     let lean = 0;
     let mood = 0;
     let born = -1;
     let lastScroll = window.scrollY;
-    const sprites = { light: crystalSprites(COLORS.light.ice, COLORS.light.shine), dark: crystalSprites(COLORS.dark.ice, COLORS.dark.shine) };
+    let capsDirty = false;
+    let capsFull = 0;
+    let hadBits = false;
+    const due = { tree: 0, man: 0, lights: 0, caps: 0 };
+    const puffs = new Puffs();
+    const isDark = () => document.documentElement.classList.contains("dark");
+    const colors = () => COLORS[isDark() ? "dark" : "light"];
 
     const ground = (x: number) => H - 34 - Math.sin(x * 0.0042 + 1.1) * 8 - Math.sin(x * 0.011) * 4;
 
@@ -71,33 +80,46 @@ export default function HeroWinter() {
       const r = host.getBoundingClientRect();
       W = r.width;
       H = r.height;
-      ctx = fitCanvas(cv, W, H);
-      bctx = fitCanvas(back, W, H);
       ledges = scanText(h1, r, clamp(parseFloat(getComputedStyle(h1).fontSize) * 0.1, 3.5, 8));
       if (reduce) ledges.forEach((l) => l.cap.set(l.max));
+      capsFull = 0;
       const left = Math.min(W / 2, ...ledges.map((l) => l.x0));
       const wide = W >= 1024;
-      const tw = wide ? clamp(left - 56, 150, 290) : 116;
-      tree = makeTree(tw);
+      const tw = Math.round(wide ? clamp(left - 56, 150, 290) : 116);
+      if (!tree || tree.w !== tw) tree = makeTree(tw);
       treeAt = { x: wide ? Math.max(tw / 2 + 18, left / 2) : W * 0.18, y: ground(W * 0.1) + 8 };
       Object.assign(treeBtn.style, { left: `${treeAt.x - tw / 2}px`, top: `${treeAt.y - tree.h}px`, width: `${tw}px`, height: `${tree.h}px` });
-      snow = new Snowfall(Math.round(clamp((W * H) / 17000, 22, 78)), W, H);
       garland = new Garland(W);
       const R = wide ? clamp(W * 0.032, 32, 54) : clamp(W * 0.088, 30, 44);
-      man = new Snowman(W * (wide ? 0.905 : 0.8), W * (wide ? 0.725 : 0.5), W, R, ground, snow, setStep, reduce ? 3 : (man?.step ?? 0));
-      if (reduce) man.whenReady(still);
+      const startX = W * (wide ? 0.725 : 0.5);
+      man = new Snowman(W * (wide ? 0.905 : 0.8), startX, W, R, ground, puffs, setStep, reduce ? 3 : (man?.step ?? 0));
+      if (reduce) man.whenReady(drawAll);
       const top = man.slot(2);
       const mh = ground(man.homeX) - top.y + top.r;
       Object.assign(manBtn.style, { left: `${man.homeX - R}px`, top: `${top.y - top.r}px`, width: `${R * 2}px`, height: `${mh}px` });
       Object.assign(again.style, { left: `${man.homeX}px`, top: `${top.y - top.r * 2.9}px` });
+
+      const h = h1.getBoundingClientRect();
+      lightsH = (W < 768 ? 70 : 83) + 110;
+      const manL = startX - R * 1.8;
+      const manT = H - R * 7.2 - 46;
+      L = {
+        ground: placeCanvas(cvs[0], 0, H - 60, W, 60, 1),
+        caps: placeCanvas(cvs[1], h.left - r.left - 4, h.top - r.top - 12, h.width + 8, h.height + 16),
+        tree: placeCanvas(cvs[2], treeAt.x - tw * 0.72, treeAt.y - tree.h * 1.12, tw * 1.44, tree.h * 1.12 + 6),
+        man: placeCanvas(cvs[3], manL, manT, W - manL, H - manT),
+        lights: placeCanvas(cvs[4], 0, 0, W, lightsH),
+        puffs: placeCanvas(cvs[5], 0, 0, W, H, 1),
+      };
+      due.tree = due.man = due.lights = due.caps = 0;
+      drawGround();
     };
 
-    const draw = (time: number) => {
-      const dark = document.documentElement.classList.contains("dark");
-      const c = COLORS[dark ? "dark" : "light"];
-      bctx.clearRect(0, 0, W, H);
-      snow.drawFlakes(bctx, sprites[dark ? "dark" : "light"], time);
-      ctx.clearRect(0, 0, W, H);
+    const drawGround = () => {
+      if (!L) return;
+      const { ctx } = L.ground;
+      const c = colors();
+      L.ground.clear();
       const g = ctx.createLinearGradient(0, H - 50, 0, H);
       g.addColorStop(0, c.ground[0]);
       g.addColorStop(1, c.ground[1]);
@@ -107,34 +129,86 @@ export default function HeroWinter() {
       for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, ground(x));
       ctx.lineTo(W, H);
       ctx.fill();
-      const grow = reduce ? 1 : smooth(clamp((time - born) / 0.8));
-      if (grow > 0) tree?.draw(ctx, treeAt.x, treeAt.y, time, { load, shake, lean, mood, grow });
-      man?.draw(ctx, time, dark);
-      drawLedges(ctx, ledges, c.cap);
-      garland?.draw(ctx, time, dark);
-      snow.drawBits(ctx, c.bit);
     };
-    const still = () => draw(2);
+    const drawCaps = () => {
+      L!.caps.clear();
+      drawLedges(L!.caps.ctx, ledges, colors().cap);
+    };
+    const drawTree = (time: number) => {
+      const grow = reduce ? 1 : smooth(clamp((time - born) / 0.8));
+      L!.tree.clear();
+      if (grow > 0) tree!.draw(L!.tree.ctx, treeAt.x, treeAt.y, time, { load, shake, lean, mood, grow });
+      return grow < 1;
+    };
+    const drawMan = (time: number) => {
+      L!.man.clear();
+      man!.draw(L!.man.ctx, time, isDark());
+    };
+    const drawLights = (time: number) => {
+      L!.lights.clear();
+      garland!.draw(L!.lights.ctx, time, isDark());
+    };
+    const drawAll = () => {
+      if (!L) return;
+      drawGround();
+      drawCaps();
+      drawTree(2);
+      drawMan(2);
+      drawLights(2);
+    };
 
+    let held = 0;
     const frame = (dt: number, time: number) => {
+      if (!L || !tree || !man || !garland) return;
       if (born < 0) born = time + 0.1;
       const y = window.scrollY;
       const dy = clamp(y - lastScroll, -120, 120);
       lastScroll = y;
-      snow.wind = clamp(snow.wind + dy * 0.4, -160, 160);
-      shake *= Math.exp(-dt * 2.6);
-      lean += (clamp(snow.wind * 0.0006, -0.05, 0.05) + Math.sin(time * 0.8) * 0.006 - lean) * Math.min(1, dt * 3);
+      wind = clamp(wind * Math.exp(-dt * 1.4) + dy * 0.4, -160, 160);
+      const vh = window.innerHeight;
+      const seen = (top: number, bottom: number) => bottom > y && top < y + vh;
+
+      if (seen(0, lightsH)) {
+        // the rope always advances in real time; it is only drawn less often at rest
+        held += dt;
+        if (garland.busy || Math.abs(wind) > 8 || time >= due.lights) {
+          for (let left = Math.min(held, 0.1); left > 0.001; left -= 1 / 60) garland.step(Math.min(left, 1 / 60), time, wind);
+          held = 0;
+          due.lights = time + REST;
+          drawLights(time);
+        }
+      }
+      shake = shake < 0.01 ? 0 : shake * Math.exp(-dt * 2.6);
       load = Math.min(1, load + dt * 0.03);
-      growLedges(ledges, dt);
-      garland?.step(dt, time, snow.wind);
-      man?.update(dt);
-      snow.step(dt, time, ground);
-      draw(time);
-      if (man && man.step < 3) {
-        const p = man.ballPos();
-        const d = Math.max(52, man.ball.r * 2 + 14);
-        ballBtn.style.width = ballBtn.style.height = `${d}px`;
-        ballBtn.style.transform = `translate(${p.x - d / 2}px, ${p.y - d / 2}px)`;
+      lean += (clamp(wind * 0.0006, -0.05, 0.05) + Math.sin(time * 0.8) * 0.006 - lean) * Math.min(1, dt * 3);
+      if (seen(treeAt.y - tree.h * 1.12, treeAt.y) && (shake > 0 || time >= due.tree)) {
+        due.tree = drawTree(time) ? 0 : time + REST;
+      }
+      man.update(dt);
+      if (seen(H - man.R * 7, H) && (man.busy || drag || time >= due.man)) {
+        due.man = time + REST;
+        drawMan(time);
+        if (man.step < 3) {
+          const p = man.ballPos();
+          const d = Math.max(52, man.ball.r * 2 + 14);
+          ballBtn.style.width = ballBtn.style.height = `${d}px`;
+          ballBtn.style.transform = `translate(${p.x - d / 2}px, ${p.y - d / 2}px)`;
+        }
+      }
+      if (capsDirty || (time >= due.caps && capsFull < 130)) {
+        if (!capsDirty) {
+          growLedges(ledges, due.caps ? 0.25 : 0);
+          capsFull++; // about half a minute of growth, then it rests until it is brushed off
+        }
+        capsDirty = false;
+        due.caps = time + 0.25;
+        drawCaps();
+      }
+      puffs.step(dt);
+      if (puffs.bits.length || hadBits) {
+        L.puffs.clear();
+        puffs.draw(L.puffs.ctx, colors().bit);
+        hadBits = puffs.bits.length > 0;
       }
     };
 
@@ -146,13 +220,13 @@ export default function HeroWinter() {
       const n = Math.round(10 + load * 40);
       for (let k = 0; k < n; k++) {
         const u = Math.random();
-        snow.puff(treeAt.x + (Math.random() - 0.5) * tree.w * (0.15 + 0.8 * u), treeAt.y - tree.h * (0.93 - 0.75 * u), 1, 60, 20);
+        puffs.puff(treeAt.x + (Math.random() - 0.5) * tree.w * (0.15 + 0.8 * u), treeAt.y - tree.h * (0.93 - 0.75 * u), 1, 60, 20);
       }
       load = 0;
     };
     let last = { x: 0, y: 0 };
     const local = (e: PointerEvent) => {
-      const r = cv.getBoundingClientRect();
+      const r = box.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
     const onMove = (e: PointerEvent) => {
@@ -160,15 +234,20 @@ export default function HeroWinter() {
       const vx = p.x - last.x;
       const vy = p.y - last.y;
       last = p;
-      snow.wind += clamp(vx * 0.08, -6, 6);
-      garland?.push(p.x, p.y, vx, vy);
-      host.style.cursor = garland?.near(p.x, p.y) ? "pointer" : "";
+      if (p.y < lightsH + 40 && garland) {
+        garland.push(p.x, p.y, vx, vy);
+        host.style.cursor = garland.near(p.x, p.y) ? "pointer" : "";
+      }
       if (man) {
         const h = man.slot(2);
         man.look = { x: clamp((p.x - h.x) / (W * 0.25), -1, 1), y: clamp((p.y - h.y) / (H * 0.35), -1, 1) };
       }
       const off = wipeLedges(ledges, p.x, p.y, 26);
-      if (off > 3) snow.puff(p.x, p.y - 8, Math.min(8, Math.ceil(off / 8)), 60, 30);
+      if (off > 0) {
+        capsDirty = true;
+        capsFull = 0;
+        if (off > 3) puffs.puff(p.x, p.y - 8, Math.min(8, Math.ceil(off / 8)), 60, 30);
+      }
     };
     const onPress = (e: PointerEvent) => {
       const p = local(e);
@@ -206,6 +285,7 @@ export default function HeroWinter() {
       e.preventDefault();
       man.auto = false;
       man.roll(e.key === "ArrowRight" ? 20 : -20);
+      due.man = 0;
     };
     const poke = () => man?.poke();
     const restart = () => man?.reset();
@@ -219,7 +299,7 @@ export default function HeroWinter() {
           if (!alive) return;
           if (reduce) setStep(3);
           measure();
-          if (reduce) still();
+          if (reduce) drawAll();
           else stop = runWhileVisible(host, frame);
         }),
       650,
@@ -228,12 +308,19 @@ export default function HeroWinter() {
     const ro = new ResizeObserver(() => {
       window.clearTimeout(rz);
       rz = window.setTimeout(() => {
-        if (W === 1 || (Math.abs(host.clientWidth - W) < 1 && Math.abs(host.clientHeight - H) < 1)) return;
+        if (!L || (Math.abs(host.clientWidth - W) < 1 && Math.abs(host.clientHeight - H) < 1)) return;
         measure();
-        if (reduce) still();
+        if (reduce) drawAll();
       }, 160);
     });
     ro.observe(host);
+    // light / dark switch: the parts that do not redraw by themselves
+    const theme = new MutationObserver(() => {
+      if (reduce) return drawAll();
+      drawGround();
+      capsDirty = true;
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     const off = new AbortController();
     if (!reduce) {
       const o = { signal: off.signal };
@@ -256,6 +343,7 @@ export default function HeroWinter() {
       window.clearTimeout(timer);
       window.clearTimeout(rz);
       ro.disconnect();
+      theme.disconnect();
       host.style.cursor = "";
       setStep(0);
     };
@@ -263,47 +351,46 @@ export default function HeroWinter() {
 
   const tag = "whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1 text-[13px] font-medium text-ink shadow-[var(--e2)]";
   return (
-    <>
-      <canvas ref={backRef} aria-hidden className="pointer-events-none absolute inset-0 z-0 h-full w-full" />
-      <div className="pointer-events-none absolute inset-0 z-10">
-        <canvas ref={cvRef} aria-hidden className="absolute inset-0 h-full w-full" />
-        <button
-          ref={treeRef}
-          type="button"
-          hidden={!!reduce}
-          aria-label={t({ en: "Shake the snow off the tree", az: "Yolkanın qarını silkələ" })}
-          className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-lg)]"
-        />
-        <button
-          ref={ballRef}
-          type="button"
-          hidden={step > 2 || !!reduce}
-          aria-label={t({ en: "Roll the snowball", az: "Qar topunu diyirlə" }) + (step < 3 ? `: ${STEPS[step][lang]}` : "")}
-          style={{ transform: "translateX(-300px)" }}
-          className="pointer-events-auto absolute left-0 top-0 cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing"
-        >
-          {step < 3 && (
-            <span aria-hidden className={`${tag} pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2`}>
-              {step === 0 ? t({ en: "Roll me", az: "Məni diyirlə" }) : STEPS[step][lang]}
-            </span>
-          )}
-        </button>
-        <button
-          ref={manRef}
-          type="button"
-          hidden={step < 3 || !!reduce}
-          aria-label={t({ en: "Say hello to the snowman", az: "Qar adamına salam ver" })}
-          className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-xl)]"
-        />
-        <button
-          ref={againRef}
-          type="button"
-          hidden={step < 3 || !!reduce}
-          className={`${tag} pointer-events-auto absolute -translate-x-1/2 -translate-y-full transition-colors hover:border-line-strong`}
-        >
-          {t({ en: "Build another", az: "Birini də düzəlt" })}
-        </button>
-      </div>
-    </>
+    <div ref={boxRef} className="pointer-events-none absolute inset-0 z-10">
+      {["ground", "caps", "tree", "man", "lights", "puffs"].map((k) => (
+        <canvas key={k} aria-hidden width={1} height={1} className="absolute" />
+      ))}
+      <button
+        ref={treeRef}
+        type="button"
+        hidden={!!reduce}
+        aria-label={t({ en: "Shake the snow off the tree", az: "Yolkanın qarını silkələ" })}
+        className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-lg)]"
+      />
+      <button
+        ref={ballRef}
+        type="button"
+        hidden={step > 2 || !!reduce}
+        aria-label={t({ en: "Roll the snowball", az: "Qar topunu diyirlə" }) + (step < 3 ? `: ${STEPS[step][lang]}` : "")}
+        style={{ transform: "translateX(-300px)" }}
+        className="pointer-events-auto absolute left-0 top-0 cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing"
+      >
+        {step < 3 && (
+          <span aria-hidden className={`${tag} pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2`}>
+            {step === 0 ? t({ en: "Roll me", az: "Məni diyirlə" }) : STEPS[step][lang]}
+          </span>
+        )}
+      </button>
+      <button
+        ref={manRef}
+        type="button"
+        hidden={step < 3 || !!reduce}
+        aria-label={t({ en: "Say hello to the snowman", az: "Qar adamına salam ver" })}
+        className="pointer-events-auto absolute cursor-pointer rounded-[var(--r-xl)]"
+      />
+      <button
+        ref={againRef}
+        type="button"
+        hidden={step < 3 || !!reduce}
+        className={`${tag} pointer-events-auto absolute -translate-x-1/2 -translate-y-full transition-colors hover:border-line-strong`}
+      >
+        {t({ en: "Build another", az: "Birini də düzəlt" })}
+      </button>
+    </div>
   );
 }

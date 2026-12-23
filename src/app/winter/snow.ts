@@ -99,7 +99,6 @@ export function drawLedges(ctx: CanvasRenderingContext2D, ledges: Ledge[], fill:
   ctx.fill();
 }
 
-type Flake = { x: number; y: number; r: number; v: number; p: number; rot: number; vr: number; kind: number };
 type Bit = { x: number; y: number; vx: number; vy: number; r: number; life: number; max: number };
 
 /**
@@ -201,45 +200,18 @@ export function crystalSprites(ice: string, shine: string): HTMLCanvasElement[][
   });
 }
 
-/** Falling crystals plus short-lived loose bits of snow (puffs). */
-export class Snowfall {
-  flakes: Flake[] = [];
+/** Short-lived loose bits of snow (puffs from the tree, headline and snowballs). */
+export class Puffs {
   bits: Bit[] = [];
-  wind = 0;
-  constructor(count: number, public w: number, public h: number) {
-    for (let i = 0; i < count; i++) this.flakes.push(this.make(Math.random() * h));
-  }
-  private make(y: number): Flake {
-    const near = Math.random() ** 1.9;
-    return {
-      x: Math.random() * this.w,
-      y,
-      r: 4 + near * 18,
-      v: 20 + near * 38,
-      p: Math.random() * 6.28,
-      rot: Math.random() * 6.28,
-      vr: (Math.random() - 0.5) * 0.9,
-      kind: near < 0.12 ? Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * (KINDS - 2)),
-    };
-  }
   puff(x: number, y: number, n: number, speed = 60, up = 40) {
-    for (let i = 0; i < n && this.bits.length < 420; i++) {
+    for (let i = 0; i < n && this.bits.length < 260; i++) {
       const a = Math.random() * 6.28;
       const s = speed * (0.25 + Math.random() * 0.75);
       const max = 0.7 + Math.random() * 1.1;
       this.bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - up, r: 0.8 + Math.random() * 1.9, life: max, max });
     }
   }
-  step(dt: number, t: number, floor: (x: number) => number) {
-    this.wind *= Math.exp(-dt * 1.4);
-    for (const f of this.flakes) {
-      f.y += f.v * dt;
-      f.x += (Math.sin(t * 0.6 + f.p) * 12 + this.wind * (0.4 + f.r * 0.06)) * dt;
-      f.rot += (f.vr + this.wind * 0.004) * dt;
-      if (f.x < -20) f.x += this.w + 40;
-      if (f.x > this.w + 20) f.x -= this.w + 40;
-      if (f.y > floor(f.x) + f.r) Object.assign(f, this.make(-20));
-    }
+  step(dt: number) {
     for (const b of this.bits) {
       b.vy += 130 * dt;
       b.vx *= 1 - 1.4 * dt;
@@ -249,18 +221,7 @@ export class Snowfall {
     }
     this.bits = this.bits.filter((b) => b.life > 0);
   }
-  drawFlakes(ctx: CanvasRenderingContext2D, sprites: HTMLCanvasElement[][], t: number) {
-    for (const f of this.flakes) {
-      ctx.save();
-      ctx.globalAlpha = 0.45 + Math.min(0.5, f.r * 0.035);
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.rot);
-      ctx.scale(1, 0.72 + 0.28 * Math.cos(t * 0.8 + f.p)); // it tumbles a little
-      ctx.drawImage(sprites[f.kind][f.r > 17 ? 0 : f.r > 7 ? 1 : 2], -f.r, -f.r, f.r * 2, f.r * 2);
-      ctx.restore();
-    }
-  }
-  drawBits(ctx: CanvasRenderingContext2D, color: string) {
+  draw(ctx: CanvasRenderingContext2D, color: string) {
     ctx.fillStyle = color;
     for (const b of this.bits) {
       ctx.globalAlpha = clamp((b.life / b.max) * 1.4);
@@ -270,6 +231,25 @@ export class Snowfall {
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** Soft round glow, drawn once per colour and reused (a gradient per light and frame is what made the page heavy). */
+const glows = new Map<string, HTMLCanvasElement>();
+export function glowSprite(color: string) {
+  let cv = glows.get(color);
+  if (!cv) {
+    cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    const c = cv.getContext("2d")!;
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, `${color}E0`);
+    g.addColorStop(0.32, `${color}5C`);
+    g.addColorStop(1, `${color}00`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+    glows.set(color, cv);
+  }
+  return cv;
 }
 
 /** Runs `frame` only while `el` is on screen and the tab is visible. Returns a stop function. */
@@ -304,12 +284,16 @@ export function runWhileVisible(el: Element, frame: (dt: number, t: number) => v
   };
 }
 
-/** Sizes a canvas to its host at a capped pixel ratio and sets up CSS-pixel drawing. */
-export function fitCanvas(cv: HTMLCanvasElement, w: number, h: number) {
-  const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 2 : 1.5);
+/**
+ * Places a canvas over the box (x, y, w, h) of its parent at a capped pixel ratio. Drawing then uses the parent's CSS pixels.
+ * Every moving thing has its own small canvas, so a frame only touches the pixels that change.
+ */
+export function placeCanvas(cv: HTMLCanvasElement, x: number, y: number, w: number, h: number, cap = 1.5) {
+  const dpr = Math.min(window.devicePixelRatio || 1, cap);
+  Object.assign(cv.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
   cv.width = Math.round(w * dpr);
   cv.height = Math.round(h * dpr);
   const ctx = cv.getContext("2d")!;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return ctx;
+  ctx.setTransform(dpr, 0, 0, dpr, -x * dpr, -y * dpr);
+  return { ctx, clear: () => ctx.clearRect(x, y, w, h) };
 }

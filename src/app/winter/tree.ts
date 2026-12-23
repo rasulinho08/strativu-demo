@@ -1,4 +1,4 @@
-import { clamp } from "./snow";
+import { clamp, glowSprite } from "./snow";
 
 /** A green fir with snow, twinkling lights, hanging baubles and a gold star. Needles are drawn once into a sprite. */
 export const LAMP = ["#FFC94D", "#FF5A4F", "#4FB3FF", "#5FE08A"];
@@ -11,7 +11,7 @@ export function makeTree(w: number) {
   const h = w * 1.52;
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const K = 2; // sprite pixels per CSS pixel
+  const K = Math.min(1.5, window.devicePixelRatio || 1); // sprite pixels per CSS pixel
   const sheet = () => {
     const cv = document.createElement("canvas");
     cv.width = Math.ceil(w * 1.12 * K);
@@ -110,14 +110,36 @@ export function makeTree(w: number) {
     c.closePath();
   };
   const glow = (c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number) => {
-    const gr = c.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, color);
-    gr.addColorStop(1, `${color}00`);
     c.globalAlpha = a;
-    c.fillStyle = gr;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
     c.globalAlpha = 1;
   };
+  // every bauble colour once, at the largest size
+  const B = 48;
+  const balls = new Map(
+    [...new Set(BAUBLES)].map((color) => {
+      const cv = document.createElement("canvas");
+      cv.width = B;
+      cv.height = B * 1.2;
+      const c = cv.getContext("2d")!;
+      const r = B / 2 - 1;
+      c.fillStyle = "#D8B25A";
+      c.fillRect(B / 2 - r * 0.22, 0, r * 0.44, r * 0.45);
+      const y = B * 1.2 - r - 1;
+      const gr = c.createRadialGradient(B / 2 - r * 0.35, y - r * 0.35, r * 0.08, B / 2, y, r * 1.05);
+      gr.addColorStop(0, "#FFFFFF");
+      gr.addColorStop(0.25, color);
+      gr.addColorStop(1, "#0B1220");
+      c.beginPath();
+      c.arc(B / 2, y, r, 0, 6.29);
+      c.fillStyle = color;
+      c.fill();
+      c.globalAlpha = 0.62;
+      c.fillStyle = gr;
+      c.fill();
+      return [color, cv] as const;
+    }),
+  );
 
   /** `mood` moves the colours of the lights one step on; `lean` tilts the tree; `load` is the snow on it (0–1). */
   const draw = (c: CanvasRenderingContext2D, x: number, y: number, t: number, o: { load: number; shake: number; lean: number; mood: number; grow: number }) => {
@@ -149,19 +171,7 @@ export function makeTree(w: number) {
       c.save();
       c.translate(b.x, b.y);
       c.rotate(sw);
-      c.fillStyle = "#D8B25A";
-      c.fillRect(-b.r * 0.22, 0, b.r * 0.44, b.r * 0.4);
-      const gr = c.createRadialGradient(-b.r * 0.35, b.r * 0.95, b.r * 0.08, 0, b.r * 1.3, b.r * 1.05);
-      gr.addColorStop(0, "#FFFFFF");
-      gr.addColorStop(0.25, b.c);
-      gr.addColorStop(1, "#0B1220");
-      c.fillStyle = b.c;
-      c.beginPath();
-      c.arc(0, b.r * 1.3, b.r, 0, 6.29);
-      c.fill();
-      c.globalAlpha = 0.62;
-      c.fillStyle = gr;
-      c.fill();
+      c.drawImage(balls.get(b.c)!, -b.r, 0, b.r * 2, b.r * 2.4);
       c.restore();
     }
     for (const l of lights) {
@@ -177,7 +187,6 @@ export function makeTree(w: number) {
     c.translate(0, -h * 0.985);
     glow(c, 0, 0, w * 0.2, "#FFD667", 0.55 + Math.sin(t * 2) * 0.15);
     c.rotate(Math.sin(t * 0.9) * 0.06 + Math.sin(t * 24) * o.shake * 0.14);
-    c.scale(1, 1);
     star(c, w * 0.078);
     const sg = c.createLinearGradient(-w * 0.07, -w * 0.07, w * 0.07, w * 0.07);
     sg.addColorStop(0, "#FFF0B0");
