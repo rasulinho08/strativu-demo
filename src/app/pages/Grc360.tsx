@@ -177,12 +177,14 @@ export function Grc360() {
   const t = (p: { en: string; az: string }) => p[lang];
   const ctas = (
     <>
-      <Btn to={`${GRC.earlyAccess}?type=early-access`} size="lg">
+      <Btn href={site} size="lg" arrow>
+        {az ? "GRC360 saytı" : "Visit GRC360"}
+        <span className="sr-only">{az ? " (yeni tabda açılır)" : " (opens in a new tab)"}</span>
+      </Btn>
+      <Btn to={`${GRC.earlyAccess}?type=early-access`} size="lg" variant="secondary">
         {az ? "Erkən giriş istəyin" : "Request early access"}
       </Btn>
-      <Btn to={`${GRC.earlyAccess}?type=demo`} size="lg" variant="secondary">
-        {az ? "Demo sifariş edin" : "Book a demo"}
-      </Btn>
+      <TextLink to={`${GRC.earlyAccess}?type=demo`}>{az ? "Demo sifariş edin" : "Book a demo"}</TextLink>
     </>
   );
   return (
@@ -198,9 +200,6 @@ export function Grc360() {
         }
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-4">{ctas}</div>
-        <div className="mt-6">
-          <TextLink href={site}>{az ? "GRC360 saytı: modullar, təhlükəsizlik, quraşdırma" : "GRC360 website: modules, security, setup"}</TextLink>
-        </div>
       </PageHeader>
 
       {/* Real screens from the current build — not mock-ups. Not faded in: it is the first large image on the page. */}
@@ -254,7 +253,6 @@ export function Grc360() {
         }
       >
         {ctas}
-        <TextLink href={site}>{az ? "GRC360 saytı" : "GRC360 website"}</TextLink>
       </ProductClosing>
     </>
   );

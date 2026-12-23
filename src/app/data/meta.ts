@@ -48,7 +48,7 @@ export const STATIC_META: Record<string, PageMeta> = {
   "/products": {
     title: "Products",
     description:
-      "Every Strativu product starts with a real problem: GRC360 for risk and compliance, HackOS for hackathons, and Argos, AI security, coming soon.",
+      "Strativu products: GRC360 for risk and compliance, HackOS for hackathons, UniAz for university applicants, and Argos for AI security, coming soon.",
   },
   "/about": {
     title: "About Us",
@@ -73,6 +73,10 @@ export const STATIC_META: Record<string, PageMeta> = {
   "/products/hackos": {
     title: "HackOS by Strativu: hackathon management platform",
     description: "HackOS by Strativu runs registration, teams, mentors, judging, results and certificates for a hackathon in one system.",
+  },
+  "/products/uniaz": {
+    title: "UniAz: choose a university by the numbers",
+    description: "UniAz helps applicants in Azerbaijan calculate their exam score, explore specialty groups and compare it with earlier passing scores.",
   },
   [GRC.base]: {
     title: "GRC360 by Strativu: governance, risk and compliance",
@@ -99,7 +103,7 @@ export const STATIC_META: Record<string, PageMeta> = {
   },
   "/az/products": {
     title: "Məhsullar",
-    description: "Hər Strativu məhsulu real problemdən başlayır: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS və tezliklə AI təhlükəsizliyi üçün Argos.",
+    description: "Strativu məhsulları: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS, abituriyentlər üçün UniAz və tezliklə AI təhlükəsizliyi üçün Argos.",
   },
   "/az/products/argos": {
     title: "Argos by Strativu: işdə AI, məlumat içəridə",
@@ -108,6 +112,10 @@ export const STATIC_META: Record<string, PageMeta> = {
   "/az/products/hackos": {
     title: "HackOS by Strativu: hakaton idarəetmə platforması",
     description: "HackOS by Strativu hakatonun qeydiyyatını, komandalarını, mentorlarını, münsifliyini, nəticələrini və sertifikatlarını bir sistemdə idarə edir.",
+  },
+  "/az/products/uniaz": {
+    title: "UniAz: universitet və ixtisas seçimi",
+    description: "UniAz abituriyentə balını hesablamağa, ixtisas qruplarını tanımağa və nəticəni keçid balları ilə müqayisə etməyə kömək edir.",
   },
   "/az/products/grc360": {
     title: "GRC360 by Strativu: idarəetmə, risk və uyğunluq",

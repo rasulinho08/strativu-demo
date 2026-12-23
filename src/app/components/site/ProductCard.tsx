@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { localizeProduct, moreToCome, productLink, products, type Product } from "../../data/products";
 import { useLang, useLocalize } from "../../i18n";
-import { screenSrcSet } from "../../data/grc360";
 import { Reveal } from "./Reveal";
 
 /**
@@ -41,7 +40,26 @@ export function ProductCard({ p: base, compact = false, headingLevel = 3 }: { p:
         isMore ? "border-dashed border-line-strong bg-transparent" : "border-line"
       } ${compact ? "p-6" : "p-6 md:p-8"}`}
     >
-      {p.color && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: p.color }} />}
+      {p.color && <span aria-hidden className="absolute inset-x-0 top-0 z-10 h-[3px]" style={{ background: p.color }} />}
+      {p.image && (
+        // Bleeds to the card's edges; clicks fall through to the card link.
+        <div
+          className={`pointer-events-none -mx-6 -mt-6 mb-6 aspect-[16/10] overflow-hidden border-b border-line ${compact ? "" : "md:-mx-8 md:-mt-8 md:mb-8"}`}
+          style={{ background: p.color }}
+        >
+          <img
+            src={p.image.src}
+            srcSet={`${p.image.srcSmall} 1000w, ${p.image.src} 1600w`}
+            sizes="(min-width: 1200px) 570px, (min-width: 768px) 50vw, 100vw"
+            width={1600}
+            height={1000}
+            alt={p.image.alt}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+          />
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           {p.mark && (
@@ -139,25 +157,23 @@ function FeaturedProductCard({ p: base, compact = false, headingLevel = 3 }: { p
         </div>
       </div>
       {p.image && (
-        // A screen from the product, cropped at the edges. Not a link target of its own: clicks fall through to the card link.
+        // Composed from the product's real screens. Not a link target of its own: clicks fall through to the card link.
         <div
           className={`pointer-events-none relative aspect-[16/11] overflow-hidden border-t border-line md:aspect-auto md:border-l md:border-t-0 ${
             compact ? "md:min-h-[400px]" : "md:min-h-[460px]"
           }`}
-          style={{
-            background: `radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, ${tint} 20%, transparent), transparent 62%), var(--surface-2)`,
-          }}
+          style={{ background: tint }}
         >
           <img
             src={p.image.src}
-            srcSet={screenSrcSet(p.image.src)}
-            sizes="(min-width: 1200px) 780px, (min-width: 768px) 68vw, 115vw"
-            width={p.image.width}
-            height={p.image.height}
+            srcSet={`${p.image.srcSmall} 1000w, ${p.image.src} 1600w`}
+            sizes="(min-width: 1200px) 760px, (min-width: 768px) 60vw, 100vw"
+            width={1600}
+            height={1000}
             alt={p.image.alt}
             loading={compact ? "lazy" : undefined}
             decoding="async"
-            className="absolute left-[7%] top-[9%] h-auto w-[118%] max-w-none rounded-[var(--r-lg)] border border-line shadow-[var(--e3)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
         </div>
       )}

@@ -7,7 +7,7 @@ import { productPagePath, productPages, type ProductPageData } from "../data/pro
 import { useLang } from "../i18n";
 
 /**
- * /products/hackos (+ /az): a short overview of a product that has its own website.
+ * /products/hackos and /products/uniaz (+ /az): a short overview of a product that has its own website.
  * The details (pricing, sign-in, every feature) live on the product's site; this page links there.
  */
 function ProductSitePage({ data: d }: { data: ProductPageData }) {
@@ -41,7 +41,7 @@ function ProductSitePage({ data: d }: { data: ProductPageData }) {
               ) : (
                 <img
                   src={d.image.src}
-                  srcSet={`${d.image.srcSmall} 800w, ${d.image.src} 1600w`}
+                  srcSet={`${d.image.srcSmall} 1000w, ${d.image.src} 1600w`}
                   sizes="(min-width: 1200px) 1134px, calc(100vw - 41px)"
                   width={d.image.width}
                   height={d.image.height}
@@ -87,3 +87,4 @@ function ProductSitePage({ data: d }: { data: ProductPageData }) {
 
 const byslug = (s: ProductPageData["slug"]) => productPages.find((p) => p.slug === s)!;
 export const HackOS = () => <ProductSitePage data={byslug("hackos")} />;
+export const UniAz = () => <ProductSitePage data={byslug("uniaz")} />;

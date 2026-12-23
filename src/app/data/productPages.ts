@@ -10,7 +10,7 @@
 type Pair = { en: string; az: string };
 
 export type ProductPageData = {
-  slug: "hackos";
+  slug: "hackos" | "uniaz";
   name: string;
   mark: string;
   site: string;
@@ -43,13 +43,13 @@ export const productPages: ProductPageData[] = [
       az: "HackOS by Strativu qeydiyyatı, komandaları, mentorları, münsifliyi, nəticələri və sertifikatları altı cədvəl və bir qrup çatı əvəzinə bir platformada birləşdirir. Təşkilatçılar, münsiflər, mentorlar, iştirakçılar və könüllülər eyni tədbirin hər biri öz görünüşündə işləyir.",
     },
     image: {
-      src: "/projects/hackos/hero-1600.webp",
-      srcSmall: "/projects/hackos/hero-800.webp",
+      src: "/projects/hackos/set-1600.webp",
+      srcSmall: "/projects/hackos/set-1000.webp",
       width: 1600,
       height: 1000,
       alt: {
-        en: "The HackOS website: a live hackathon with a countdown, participant and team counts, activity and a leaderboard.",
-        az: "HackOS saytı: geri sayım, iştirakçı və komanda sayı, fəaliyyət və reytinq cədvəli olan canlı hakaton.",
+        en: "HackOS screens: a hackathon dashboard, a leaderboard and event figures.",
+        az: "HackOS ekranları: hakaton paneli, reytinq cədvəli və tədbirin rəqəmləri.",
       },
     },
     points: [
@@ -95,5 +95,68 @@ export const productPages: ProductPageData[] = [
     },
     primary: { label: { en: "Visit HackOS", az: "HackOS saytı" }, href: "https://www.hack-os.app" },
     secondary: { label: { en: "Plans and prices", az: "Planlar və qiymətlər" }, href: "https://www.hack-os.app/pricing" },
+  },
+  {
+    // Facts from the UniAz front-end repo (UNIAZ-Team/uniaz-info-front); the user count is the team's own figure.
+    slug: "uniaz",
+    name: "UniAz",
+    mark: "/projects/uniaz/mark.svg",
+    site: "https://uniaz.info",
+    status: { en: "Live", az: "Canlı" },
+    title: { en: "Choose a university by the numbers.", az: "Universiteti rəqəmlərlə seç." },
+    lead: {
+      en: "UniAz helps applicants in Azerbaijan plan the step after the exam: work out the score, see what each specialty group involves, and compare the result with passing scores from earlier years. The site is in Azerbaijani and free to use.",
+      az: "UniAz abituriyentə imtahandan sonrakı addımı planlaşdırmağa kömək edir: balını hesabla, ixtisas qrupunu tanı, nəticəni əvvəlki illərin keçid balları ilə müqayisə et. Bütün alətlər ödənişsizdir.",
+    },
+    image: {
+      src: "/projects/uniaz/set-1600.webp",
+      srcSmall: "/projects/uniaz/set-1000.webp",
+      width: 1600,
+      height: 1000,
+      alt: {
+        en: "UniAz screens: the home page, the list of specialty groups and a calculated exam score.",
+        az: "UniAz ekranları: ana səhifə, ixtisas qruplarının siyahısı və hesablanmış imtahan balı.",
+      },
+    },
+    points: [
+      {
+        title: { en: "Exam score calculator", az: "DİM bal hesablama" },
+        body: {
+          en: "Enter your answers and get the school-leaving and admission scores, subject by subject.",
+          az: "Cavablarını yaz, buraxılış və qəbul balını fənn-fənn gör.",
+        },
+      },
+      {
+        title: { en: "University choice", az: "Universitet seçimi" },
+        body: {
+          en: "Compare your score with passing scores by group, teaching language and state-funded or paid places.",
+          az: "Balını qrup, bölmə dili, dövlət sifarişi və ya ödənişli yerlər üzrə keçid balları ilə müqayisə et.",
+        },
+      },
+      {
+        title: { en: "Specialty groups", az: "İxtisas qrupları" },
+        body: {
+          en: "Subjects, weights, subgroups and majors of all five groups, explained in one place.",
+          az: "Beş qrupun hamısı bir yerdə: fənlər, əmsallar, alt qruplar və ixtisaslar.",
+        },
+      },
+      {
+        title: { en: "For students too", az: "Tələbələr üçün də" },
+        body: {
+          en: "A grade-average (ÜOMG) calculator and a page of opportunities to apply for.",
+          az: "ÜOMG kalkulyatoru və müraciət etmək üçün imkanlar səhifəsi.",
+        },
+      },
+    ],
+    figures: [
+      { value: "70,000+", valueAz: "70 000+", label: { en: "users reached", az: "istifadəçi" } },
+      { value: "5", label: { en: "specialty groups covered", az: "ixtisas qrupu" } },
+      { value: "0 ₼", label: { en: "for every tool", az: "bütün alətlər üçün" } },
+    ],
+    figuresNote: {
+      en: "User count from the UniAz team. UniAz is independent: its results are estimates, and official admission is run by the State Examination Center (DİM).",
+      az: "İstifadəçi sayı UniAz komandasının məlumatıdır. UniAz müstəqildir: hesablamalar proqnozdur, rəsmi qəbulu DİM aparır.",
+    },
+    primary: { label: { en: "Visit UniAz", az: "UniAz saytı" }, href: "https://uniaz.info" },
   },
 ];

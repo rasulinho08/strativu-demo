@@ -3,7 +3,7 @@ import { useLang } from "../../i18n";
 
 /**
  * "What Strativu is" — a monochrome line illustration of the ecosystem: Strativu at the centre, thin lines to the
- * products (GRC360, HackOS, Argos) and to the next one (dashed: not built yet). No product UI, no colours.
+ * products (GRC360, HackOS, UniAz, Argos) and to the next one (dashed: not built yet). No product UI, no colours.
  * Motion: the lines draw in once when the figure scrolls into view, then a small dot travels slowly along each line.
  * With reduced motion it is a still drawing.
  */
@@ -15,13 +15,14 @@ const ORBIT = 158;
 /** Nodes sit on the orbit; angle in degrees (0 = right, negative = up). */
 const at = (deg: number) => ({ x: C.x + ORBIT * Math.cos((deg * Math.PI) / 180), y: C.y + ORBIT * Math.sin((deg * Math.PI) / 180) });
 const NODES: Node[] = [
-  { ...at(-45), label: { en: "GRC360", az: "GRC360" }, sub: { en: "Early access", az: "Erkən giriş" } },
-  { ...at(45), label: { en: "HackOS", az: "HackOS" }, sub: { en: "Live", az: "Canlı" } },
-  { ...at(135), label: { en: "Argos", az: "Argos" }, sub: { en: "Coming soon", az: "Tezliklə" } },
-  { ...at(225), label: { en: "Next", az: "Növbəti" }, sub: { en: "Any market", az: "Hər bazar" }, future: true },
+  { ...at(-54), label: { en: "GRC360", az: "GRC360" }, sub: { en: "Early access", az: "Erkən giriş" } },
+  { ...at(18), label: { en: "HackOS", az: "HackOS" }, sub: { en: "Live", az: "Canlı" } },
+  { ...at(90), label: { en: "UniAz", az: "UniAz" }, sub: { en: "Live", az: "Canlı" } },
+  { ...at(162), label: { en: "Argos", az: "Argos" }, sub: { en: "Coming soon", az: "Tezliklə" } },
+  { ...at(234), label: { en: "Next", az: "Növbəti" }, sub: { en: "Any market", az: "Hər bazar" }, future: true },
 ];
 const R_CENTRE = 60;
-const R_NODE = 50;
+const R_NODE = 48;
 
 /** Line from the edge of the centre circle to the edge of a node circle. */
 function edge(n: Node) {
@@ -45,7 +46,7 @@ export function EcosystemDiagram({ className = "" }: { className?: string }) {
         className="block h-auto w-full overflow-visible"
       >
         <title id="ecosystem-title">
-          {lang === "az" ? "Strativu ekosistemi: mərkəzdə Strativu, ona GRC360, HackOS, Argos və növbəti məhsul bağlıdır." : "The Strativu ecosystem: Strativu at the centre, connected to GRC360, HackOS, Argos and the next product."}
+          {lang === "az" ? "Strativu ekosistemi: mərkəzdə Strativu, ona GRC360, HackOS, UniAz, Argos və növbəti məhsul bağlıdır." : "The Strativu ecosystem: Strativu at the centre, connected to GRC360, HackOS, UniAz, Argos and the next product."}
         </title>
         {/* faint orbit */}
         <circle cx={C.x} cy={C.y} r={ORBIT} fill="none" stroke="var(--line)" strokeWidth={1} strokeDasharray="2 6" />

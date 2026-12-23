@@ -2,8 +2,6 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { localizeProduct, productLink, products, type Product } from "../../data/products";
-import { productPages } from "../../data/productPages";
-import { screenSrcSet } from "../../data/grc360";
 import { useLang, useLocalize } from "../../i18n";
 import { Container } from "./primitives";
 import { ProductGrid } from "./ProductCard";
@@ -14,21 +12,11 @@ const SnowCap = lazy(() => import("../../winter/Decor").then((m) => ({ default: 
 /**
  * Products on the home page: the list on the left, one picture frame on the right. While the block is held on screen,
  * scrolling moves from product to product and the next picture opens over the last one in slats, like a blind.
- * Names, the picture and the buttons are all links. Texts come from data/products.ts; SHOT has the
- * pictures (no entry: the product's screenshot, or its mark on its colour).
+ * Names, the picture and the buttons are all links. Texts and pictures come from data/products.ts
+ * (no picture: the product's mark on its colour).
  * Reduced motion or a very low window: the usual cards.
  */
 const SLATS = 9;
-const set = (slug: string) => ({
-  src: `/projects/${slug}/set-1600.webp`,
-  srcSet: `/projects/${slug}/set-1000.webp 1000w, /projects/${slug}/set-1600.webp 1600w`,
-});
-/** One picture per product, composed from its real screens (sample data only). */
-const SHOT: Record<string, { src: string; srcSet?: string; mark?: boolean }> = {
-  GRC360: set("grc360"),
-  HackOS: set("hackos"),
-  Argos: set("argos"),
-};
 const CARDS_ONLY = "(prefers-reduced-motion: reduce), (max-height: 540px)";
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -117,7 +105,7 @@ function Stage() {
             {products.map((base, i) => {
               const p = localizeProduct(base, lang);
               const link = productLink(p, lang);
-              const own = productPages.find((x) => x.name === base.name)?.site;
+              const own = p.site;
               const on = i === active;
               return (
                 <li key={base.name} className="border-t border-line">
@@ -202,8 +190,9 @@ function Stage() {
 function Shot({ p: base }: { p: Product }) {
   const lang = useLang();
   const p = localizeProduct(base, lang);
-  const shot: { src: string; srcSet?: string; mark?: boolean } | undefined =
-    SHOT[base.name] ?? (p.image ? { src: p.image.src, srcSet: screenSrcSet(p.image.src) } : p.mark && { src: p.mark.src, mark: true });
+  const shot: { src: string; srcSet?: string; mark?: boolean } | undefined = p.image
+    ? { src: p.image.src, srcSet: `${p.image.srcSmall} 1000w, ${p.image.src} 1600w` }
+    : p.mark && { src: p.mark.src, mark: true };
   const tint = p.color ?? "var(--brand)";
   return (
     <Go

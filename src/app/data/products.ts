@@ -19,7 +19,8 @@ import { GRC_SITE } from "./grc360";
  *   mark       → məhsulun loqosu (public/ qovluğunda), kartda göstərilir (istəyə görə)
  *   color      → məhsulun öz rəngi (kartın üst xətti və status nöqtəsi)
  *   featured   → true: böyük kart, tam endə, ekran görüntüsü ilə (siyahıda birinci göstərilir)
- *   image      → böyük kartdakı ekran görüntüsü (public/ qovluğunda, 800/1200/1600w WebP variantları ilə)
+ *   site       → məhsulun öz saytı (`to` olanda: qısa səhifəyə əlavə kiçik link)
+ *   image      → kartdakı və ana səhifədəki şəkil: məhsulun real ekranlarından yığılıb (1600×1000 və 1000×625 WebP)
  *   facts      → böyük kartda qısa faktlar (yalnız yoxlanılmış faktlar)
  */
 export type Product = {
@@ -34,11 +35,16 @@ export type Product = {
   mark?: { src: string; width: number; height: number };
   color?: string;
   featured?: boolean;
-  image?: { src: string; alt: string; width: number; height: number };
+  /** Məhsulun öz saytı: ana səhifədəki siyahıda əsas düymənin yanında görünür. */
+  site?: string;
+  image?: { alt: string; src: string; srcSmall: string };
   facts?: string[];
   /** Azərbaycanca mətnlər (/az səhifələri). Olmayan sahə ingiliscə qalır. */
-  az?: { name?: string; status?: string; statusNote?: string; summary?: string; href?: string; linkLabel?: string; facts?: string[]; imageAlt?: string };
+  az?: { name?: string; status?: string; statusNote?: string; summary?: string; href?: string; site?: string; linkLabel?: string; facts?: string[]; imageAlt?: string };
 };
+
+/** public/projects/<slug>/set-1600.webp və set-1000.webp */
+const set = (slug: string, alt: string) => ({ src: `/projects/${slug}/set-1600.webp`, srcSmall: `/projects/${slug}/set-1000.webp`, alt });
 
 export const products: Product[] = [
   {
@@ -46,25 +52,21 @@ export const products: Product[] = [
     status: "Early access",
     statusNote: "Opens January 2027",
     summary: "Risk, compliance and audit in one platform, on your own servers.",
-    // Kart GRC360-ın öz saytını açır (yeni tab, ↗). /products/grc360 səhifəsi birbaşa linklə işləməyə davam edir.
-    href: GRC_SITE.en,
+    // Kart əvvəlcə /products/grc360 səhifəsini açır, oradan GRC360-ın öz saytına keçid var.
+    to: "/products/grc360",
+    site: GRC_SITE.en,
     mark: { src: "/projects/grc360/grc360-mark-40.webp", width: 40, height: 40 },
     color: "#1A93AE",
     featured: true,
-    image: {
-      src: "/projects/grc360/01-command-center.webp",
-      alt: "GRC360 Command Center: overdue, today and upcoming tasks above an asset-risk heat map.",
-      width: 2000,
-      height: 1250,
-    },
+    image: set("grc360", "GRC360 screens: the Command Center with an asset-risk heat map and compliance status."),
     facts: ["12 modules", "Azerbaijani and English", "On your servers or hosted"],
     az: {
-      href: GRC_SITE.az,
+      site: GRC_SITE.az,
       status: "Erkən giriş",
       statusNote: "2027-ci ilin yanvarında açılır",
       summary: "Risk, uyğunluq və audit bir platformada, öz serverlərinizdə.",
       facts: ["12 modul", "Azərbaycan və ingilis dilində", "Öz serverinizdə və ya hostinqdə"],
-      imageAlt: "GRC360 Command Center: gecikmiş, bugünkü və gələcək tapşırıqlar, altında aktiv risklərinin istilik xəritəsi.",
+      imageAlt: "GRC360 ekranları: aktiv risklərinin istilik xəritəsi olan Command Center və uyğunluq vəziyyəti.",
     },
   },
   {
@@ -74,12 +76,33 @@ export const products: Product[] = [
     statusNote: "213 participants so far · Nov 2026",
     summary: "Hackathon management: registration, teams, judging, results and certificates in one system.",
     to: "/products/hackos",
+    site: "https://www.hack-os.app",
+    image: set("hackos", "HackOS screens: a hackathon dashboard, a leaderboard and event figures."),
     mark: { src: "/projects/hackos/mark.svg", width: 40, height: 40 },
     color: "#EA3635",
     az: {
       status: "Canlı",
       statusNote: "İndiyə qədər 213 iştirakçı · noyabr 2026",
       summary: "Hakaton idarəetməsi: qeydiyyat, komandalar, münsiflik, nəticələr və sertifikatlar bir sistemdə.",
+      imageAlt: "HackOS ekranları: hakaton paneli, reytinq cədvəli və tədbirin rəqəmləri.",
+    },
+  },
+  {
+    // Qısa səhifə: /products/uniaz (data/productPages.ts), oradan uniaz.info-ya. Mənbə: UNIAZ-Team/uniaz-info-front; istifadəçi sayı komandadan.
+    name: "UniAz",
+    status: "Live",
+    statusNote: "70,000+ users reached",
+    summary: "Helps applicants in Azerbaijan work out their exam score and choose a university and a major by the numbers.",
+    to: "/products/uniaz",
+    site: "https://uniaz.info",
+    mark: { src: "/projects/uniaz/mark.svg", width: 40, height: 40 },
+    color: "#3157D5",
+    image: set("uniaz", "UniAz screens: the home page, the list of specialty groups and a calculated exam score."),
+    az: {
+      status: "Canlı",
+      statusNote: "70 000+ istifadəçi",
+      summary: "Abituriyentə balını hesablamağa, universitet və ixtisası rəqəmlərə baxıb seçməyə kömək edir.",
+      imageAlt: "UniAz ekranları: ana səhifə, ixtisas qruplarının siyahısı və hesablanmış imtahan balı.",
     },
   },
   {
@@ -88,11 +111,13 @@ export const products: Product[] = [
     summary: "Use AI at work, keep your data in: secure and controlled access to AI for organisations.",
     // "Coming soon" səhifəsi (src/app/pages/Argos.tsx; əvvəlki adı AI Proxy / Cipher). Mənbə: Strativuco/cipher.
     to: "/products/argos",
+    image: set("argos", "Argos screens: a message with sensitive data, the masked version and the chat."),
     mark: { src: "/projects/argos/mark-80.webp", width: 40, height: 40 },
     color: "#1E6FF1",
     az: {
       status: "Tezliklə",
       summary: "İş yerində AI-dan istifadə edin, məlumatınızı içəridə saxlayın: təşkilatlar üçün AI-a təhlükəsiz və idarə olunan giriş.",
+      imageAlt: "Argos ekranları: həssas məlumatlı mesaj, onun maskalanmış variantı və çat.",
     },
   },
 ];
@@ -118,6 +143,7 @@ export function localizeProduct(p: Product, lang: "en" | "az"): Product {
     statusNote: a.statusNote ?? p.statusNote,
     summary: a.summary ?? p.summary,
     href: a.href ?? p.href,
+    site: a.site ?? p.site,
     linkLabel: a.linkLabel ?? p.linkLabel,
     facts: a.facts ?? p.facts,
     image: p.image && a.imageAlt ? { ...p.image, alt: a.imageAlt } : p.image,

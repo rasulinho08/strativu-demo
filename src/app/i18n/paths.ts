@@ -13,6 +13,7 @@ export const AZ_PATHS = new Set<string>([
   "/products",
   "/products/argos",
   "/products/hackos",
+  "/products/uniaz",
   "/products/grc360",
   "/products/grc360/early-access",
   "/about",
