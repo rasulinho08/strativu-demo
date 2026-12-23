@@ -40,8 +40,12 @@ export default async function handler(_req: unknown, res: {
       title: s.title,
       body: s.body,
       endsAt: s.endsAt,
-      // only the community's own uploads (the page's CSP allows images from there)
-      images: (s.images ?? []).filter((u) => u.startsWith("/")).slice(0, 5).map((u) => SITE + u),
+      // The community does not let other sites load its images directly, so its own uploads come through
+      // /community-media/:id on this site (vercel.json → rewrites).
+      images: (s.images ?? [])
+        .filter((u) => u.startsWith("/api/v1/media/"))
+        .slice(0, 5)
+        .map((u) => u.replace("/api/v1/media/", "/community-media/")),
     })),
     events: (events?.items ?? []).slice(0, 2).map((e) => ({
       id: e.id,
