@@ -106,16 +106,6 @@
       "permanent": true
     },
     {
-      "source": "/products/uniaz",
-      "destination": "/products",
-      "permanent": true
-    },
-    {
-      "source": "/az/products/uniaz",
-      "destination": "/az/products",
-      "permanent": true
-    },
-    {
       "source": "/products/ai-proxy",
       "destination": "/products/argos",
       "permanent": true

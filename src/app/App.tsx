@@ -46,7 +46,6 @@ export default function App() {
           <Route path="/products/ai-proxy" element={<Navigate to="/products/argos" replace />} />
           <Route path="/products/hackos" element={<HackOS />} />
           <Route path="/products/uniaz" element={<UniAz />} />
-          <Route path="/products/uniaz" element={<Navigate to="/products" replace />} />
           {/* GRC360 details moved to the GRC360 website; old pages land on the overview. */}
           <Route path="/products/grc360/architecture" element={<Navigate to="/products/grc360" replace />} />
           <Route path="/products/grc360/frameworks/*" element={<Navigate to="/products/grc360" replace />} />
@@ -80,7 +79,6 @@ export default function App() {
           <Route path="/az/products/ai-proxy" element={<Navigate to="/az/products/argos" replace />} />
           <Route path="/az/products/hackos" element={<HackOS />} />
           <Route path="/az/products/uniaz" element={<UniAz />} />
-          <Route path="/az/products/uniaz" element={<Navigate to="/az/products" replace />} />
           <Route path="/az/products/grc360" element={<Grc360 />} />
           <Route path="/az/products/grc360/early-access" element={<EarlyAccess />} />
           <Route path="/az/about" element={<About />} />
