@@ -1,11 +1,19 @@
+import { Suspense, lazy } from "react";
 import { Btn, Container, Duo, TextLink } from "../components/site/primitives";
 import { Reveal, Stagger } from "../components/site/Reveal";
 import { ClosingCTA } from "../components/site/ClosingCTA";
 import { EcosystemDiagram } from "../components/site/Ecosystem";
-import { ProductGrid } from "../components/site/ProductCard";
+import { ProductBlinds } from "../components/site/ProductBlinds";
+import { TextReveal } from "../components/site/TextReveal";
 import { Split } from "../components/site/Visuals";
 import { site } from "../data/site";
-import { useT } from "../i18n";
+import { moreToCome, localizeProduct } from "../data/products";
+import { useLang, useT } from "../i18n";
+import { isWinter } from "../winter/season";
+
+/** New Year look (10 December to 15 January, see winter/season.ts). Loaded only in season. */
+const HeroWinter = lazy(() => import("../winter/HeroWinter"));
+const NewYear = lazy(() => import("../winter/NewYear"));
 
 /**
  * Ana səhifə (Website Blueprint v2 → 03 Home): Hero (manifest) · What Strativu is · How we create value ·
@@ -34,10 +42,16 @@ const STEPS = [
 
 export default function Home() {
   const t = useT();
+  const winter = isWinter();
+  const more = localizeProduct(moreToCome, useLang());
   return (
     <>
       {/* ── Hero: the 3D mark is centred above this; the manifest sits below it ── */}
-      <section className="relative flex min-h-[100svh] flex-col items-center justify-end pb-[7svh] text-center sm:pb-[12svh] md:pb-[9svh]">
+      <section
+        className={`relative flex min-h-[100svh] flex-col items-center justify-end text-center ${
+          winter ? "pb-[310px] pt-[180px] lg:pb-[11svh] lg:pt-0" : "pb-[7svh] sm:pb-[12svh] md:pb-[9svh]"
+        }`}
+      >
         <Container>
           {/* Statik loqo ilk kadrdan görünür (telefonda 3D yüklənənə qədər boş yer qalmasın); 3D loqo ekrana gələndə
               yavaşca solur. 3D qurulmayanda (reduce motion, WebGL yoxdur, zəif cihaz) yerində qalır (theme.css → .logo-intro). */}
@@ -85,9 +99,28 @@ export default function Home() {
             </div>
           </Stagger>
         </Container>
-        <div className="absolute inset-x-0 bottom-6 hidden justify-center sm:flex">
-          <span className="scroll-cue" aria-hidden />
-        </div>
+        {winter ? (
+          <Suspense fallback={null}>
+            <HeroWinter />
+          </Suspense>
+        ) : (
+          <div className="absolute inset-x-0 bottom-6 hidden justify-center sm:flex">
+            <span className="scroll-cue" aria-hidden />
+          </div>
+        )}
+      </section>
+
+      {/* ── The idea in one sentence: its words light up while scrolling ── */}
+      <section className="pb-10 pt-28 md:pb-16 md:pt-48">
+        <Container>
+          <TextReveal
+            className="max-w-[24ch] text-[clamp(32px,5vw,68px)] font-semibold leading-[1.12] tracking-[-0.028em] text-ink"
+            text={t({
+              en: "We look for problems that cost people and businesses time, money or opportunity, and we build products that remove that cost.",
+              az: "İnsanlara və şirkətlərə vaxt, pul və ya imkan itirdən problemləri axtarırıq və bu itkini aradan qaldıran məhsullar qururuq.",
+            })}
+          />
+        </Container>
       </section>
 
       {/* ── What Strativu is: text on one side, a line drawing of the ecosystem on the other ── */}
@@ -99,8 +132,8 @@ export default function Home() {
               <h2 className="t-h2 mt-5 text-ink">{t({ en: "One ecosystem. Many markets.", az: "Bir ekosistem. Çox bazar." })}</h2>
               <p className="mt-6 max-w-[52ch] text-[17px] leading-[1.7] text-ink-2">
                 {t({
-                  en: "We don't limit ourselves to one industry or one kind of technology. We look for problems that cost people and businesses time, money or opportunity, and we build products that remove that cost. Each product stands on its own. Together, they form the Strativu ecosystem.",
-                  az: "Özümüzü bir sahə və ya bir texnologiya növü ilə məhdudlaşdırmırıq. İnsanlara və şirkətlərə vaxt, pul və ya imkan itirdən problemləri axtarırıq və bu itkini aradan qaldıran məhsullar qururuq. Hər məhsul müstəqildir. Birlikdə isə Strativu ekosistemini yaradırlar.",
+                  en: "We don't limit ourselves to one industry or one kind of technology. Each product stands on its own. Together, they form the Strativu ecosystem.",
+                  az: "Özümüzü bir sahə və ya bir texnologiya növü ilə məhdudlaşdırmırıq. Hər məhsul müstəqildir. Birlikdə isə Strativu ekosistemini yaradırlar.",
                 })}
               </p>
             </Reveal>
@@ -144,8 +177,8 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* ── Products in the ecosystem: the same cards as /products, compact ── */}
-      <section className="py-24 md:py-36">
+      {/* ── Products in the ecosystem: full-screen panels that change like a blind ── */}
+      <section className="pt-24 md:pt-36">
         <Container>
           <Duo
             head={
@@ -167,11 +200,24 @@ export default function Home() {
               </div>
             </Reveal>
           </Duo>
-          <div className="mt-14">
-            <ProductGrid compact />
+        </Container>
+        <div className="mt-14 md:mt-20">
+          <ProductBlinds />
+        </div>
+        <Container className="py-16 md:py-24">
+          <p className="t-lead">{more.summary}</p>
+          <div className="mt-3">
+            <TextLink to={more.to ?? "/contact"}>{more.linkLabel}</TextLink>
           </div>
         </Container>
       </section>
+
+      {/* ── 2026 → 2027 and the snowman (in season only) ── */}
+      {winter && (
+        <Suspense fallback={<div id="new-year" className="h-[230svh]" />}>
+          <NewYear />
+        </Suspense>
+      )}
 
       {/* ── Closing: the 3D mark returns to centre above this ── */}
       <ClosingCTA

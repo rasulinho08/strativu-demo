@@ -49,6 +49,13 @@ Per-route `<title>`, description, canonical and Open Graph tags come from `src/a
   `dist/sitemap.xml` (indexable pages) with the build date. The build fails if a page route in `App.tsx` has no entry in
   `meta.ts`, or if a route has no page file in `PAGE_FOR_ROUTE` (used for the per-route `modulepreload` links).
 
+## New Year look and scroll effects
+
+- `src/app/winter/`: snow, the tree made of Strativu marks, "2026 → 2027" and the snowman. On from 10 December to 15 January every
+  year (`season.ts`), otherwise not downloaded. Preview any time with `?winter=on` / `?winter=off`.
+- `TextReveal.tsx`: the sentence that lights up while scrolling. `ProductBlinds.tsx`: the home page product panels (background per product in `PANEL`).
+- With reduced motion: plain text, the usual product cards, and still winter scenes.
+
 ## Screenshots
 
 `public/projects/grc360/0N-name.webp` (2000×1250) plus `-800w`, `-1200w`, `-1600w` WebP variants for `srcset`.
