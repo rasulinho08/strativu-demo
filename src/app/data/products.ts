@@ -107,16 +107,16 @@ export const products: Product[] = [
   },
   {
     name: "Argos",
-    status: "Coming soon",
-    summary: "Use AI at work, keep your data in: secure and controlled access to AI for organisations.",
-    // "Coming soon" səhifəsi (src/app/pages/Argos.tsx; əvvəlki adı AI Proxy / Cipher). Mənbə: Strativuco/cipher.
+    status: "In testing",
+    summary: "Employees keep using ChatGPT. Argos masks personal data before it is sent and puts it back in the answer.",
+    // Səhifə: src/app/pages/Argos.tsx (əvvəlki adı AI Proxy / Cipher). Faktlar Argos komandasından, 24.12.2026. "Pilot" və "MVP" yazılmır.
     to: "/products/argos",
     image: set("argos", "Argos screens: a message with sensitive data, the masked version and the chat."),
     mark: { src: "/projects/argos/mark-80.webp", width: 40, height: 40 },
     color: "#1E6FF1",
     az: {
-      status: "Tezliklə",
-      summary: "İş yerində AI-dan istifadə edin, məlumatınızı içəridə saxlayın: təşkilatlar üçün AI-a təhlükəsiz və idarə olunan giriş.",
+      status: "Sınaq mərhələsində",
+      summary: "İşçilər ChatGPT-dən istifadə etməyə davam edir. Argos şəxsi məlumatı göndərilməzdən əvvəl maskalayır, cavabda yerinə qaytarır.",
       imageAlt: "Argos ekranları: həssas məlumatlı mesaj, onun maskalanmış variantı və çat.",
     },
   },

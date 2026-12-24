@@ -8,9 +8,9 @@ import { errorCls, fieldCls, labelCls, smallLinkCls, textareaCls } from "./formS
 import { localize, useLang, type Lang } from "../../i18n";
 
 /** Topic options (Website Blueprint v2). `/contact?topic=Other` pre-selects one. */
-const TOPICS = ["Product inquiry", "Partnership", "Investment", "Other"] as const;
+const TOPICS = ["Product inquiry", "Argos demo", "Partnership", "Investment", "Other"] as const;
 /** Topic labels on /az (the value sent stays English, so the email subject is the same in both languages). */
-const TOPIC_AZ: Record<string, string> = { "Product inquiry": "Məhsul sorğusu", Partnership: "Tərəfdaşlıq", Investment: "İnvestisiya", Other: "Digər" };
+const TOPIC_AZ: Record<string, string> = { "Product inquiry": "Məhsul sorğusu", "Argos demo": "Argos demosu", Partnership: "Tərəfdaşlıq", Investment: "İnvestisiya", Other: "Digər" };
 
 const MSG = {
   name: { en: "Please enter your full name.", az: "Ad və soyadınızı yazın." },

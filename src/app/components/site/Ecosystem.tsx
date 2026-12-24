@@ -18,7 +18,7 @@ const NODES: Node[] = [
   { ...at(-54), label: { en: "GRC360", az: "GRC360" }, sub: { en: "Early access", az: "Erkən giriş" } },
   { ...at(18), label: { en: "HackOS", az: "HackOS" }, sub: { en: "Live", az: "Canlı" } },
   { ...at(90), label: { en: "UniAz", az: "UniAz" }, sub: { en: "Live", az: "Canlı" } },
-  { ...at(162), label: { en: "Argos", az: "Argos" }, sub: { en: "Coming soon", az: "Tezliklə" } },
+  { ...at(162), label: { en: "Argos", az: "Argos" }, sub: { en: "In testing", az: "Sınaqda" } },
   { ...at(234), label: { en: "Next", az: "Növbəti" }, sub: { en: "Any market", az: "Hər bazar" }, future: true },
 ];
 const R_CENTRE = 60;

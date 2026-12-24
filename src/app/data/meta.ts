@@ -48,7 +48,7 @@ export const STATIC_META: Record<string, PageMeta> = {
   "/products": {
     title: "Products",
     description:
-      "Strativu products: GRC360 for risk and compliance, HackOS for hackathons, UniAz for university applicants, and Argos for AI security, coming soon.",
+      "Strativu products: GRC360 for risk and compliance, HackOS for hackathons, UniAz for university applicants, and Argos for personal data in ChatGPT.",
   },
   "/about": {
     title: "About Us",
@@ -66,9 +66,9 @@ export const STATIC_META: Record<string, PageMeta> = {
     noindex: true,
   },
   "/products/argos": {
-    title: "Argos by Strativu: use AI at work, keep your data in",
+    title: "Argos by Strativu: masks personal data in ChatGPT",
     description:
-      "Argos by Strativu, coming soon: a security layer between your company and AI that keeps sensitive data in and protects your own AI from prompt attacks.",
+      "Argos by Strativu masks personal data before it is sent to ChatGPT and restores it in the answer. On your own server. In testing: request a demo.",
   },
   "/products/hackos": {
     title: "HackOS by Strativu: hackathon management platform",
@@ -103,11 +103,11 @@ export const STATIC_META: Record<string, PageMeta> = {
   },
   "/az/products": {
     title: "Məhsullar",
-    description: "Strativu məhsulları: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS, abituriyentlər üçün UniAz və tezliklə AI təhlükəsizliyi üçün Argos.",
+    description: "Strativu məhsulları: risk və uyğunluq üçün GRC360, hakatonlar üçün HackOS, abituriyentlər üçün UniAz, ChatGPT-də şəxsi məlumat üçün Argos.",
   },
   "/az/products/argos": {
-    title: "Argos by Strativu: işdə AI, məlumat içəridə",
-    description: "Argos by Strativu, tezliklə: şirkətiniz ilə AI arasında həssas məlumatı içəridə saxlayan və öz AI-nızı hücumlardan qoruyan təhlükəsizlik qatı.",
+    title: "Argos by Strativu: ChatGPT-də şəxsi məlumatı maskalayır",
+    description: "Argos şəxsi məlumatı ChatGPT-yə göndərilməzdən əvvəl maskalayır, cavabda yerinə qaytarır. Öz serverinizdə işləyir. Sınaq mərhələsindədir.",
   },
   "/az/products/hackos": {
     title: "HackOS by Strativu: hakaton idarəetmə platforması",
