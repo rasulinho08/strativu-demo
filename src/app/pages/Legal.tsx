@@ -28,17 +28,24 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
       </p>
       <p>
         <strong>Technical data.</strong> When you open the site, our hosting provider receives your IP address, browser type and the
-        pages you request, as any web server does. We do not run analytics, advertising trackers or cookies (see our{" "}
+        pages you request, as any web server does. We do not use cookies or advertising trackers for visitors (see our{" "}
         <Link to="/cookies">Cookie Policy</Link>).
+      </p>
+      <p>
+        <strong>Visit counts.</strong> We count visits ourselves and keep daily totals only: pages opened, the site a visitor came from,
+        country, language, phone or computer, and presses on links to our other sites. To count a person once a day, your IP address and
+        browser name are turned into a code with a random key. The key changes every day and is deleted within two days, the code is used
+        for a minute to limit repeated requests, and the address itself is not stored. The totals are kept for 400 days. If your browser sends &ldquo;Do Not Track&rdquo; or Global Privacy Control, your visit is not counted.
       </p>
       <h2>Why we use it</h2>
       <p>
-        To reply to your message or request, on the basis of the consent you give in the form, and to keep the site running and secure.
+        To reply to your message or request, on the basis of the consent you give in the form, to see which pages are useful, and to keep the site running and secure.
         We do not add you to a mailing list and we do not sell or share your details for marketing.
       </p>
       <h2>Who processes it for us</h2>
       <ul>
         <li><strong>Vercel</strong>: hosts the site and runs the form endpoint; receives technical data.</li>
+        <li><strong>Upstash</strong>: the database behind our admin panel; holds form messages and the daily visit totals.</li>
         <li><strong>Brevo</strong>: delivers form messages to our mailbox by email.</li>
         <li><strong>Zoho</strong>: our company mailbox, where form messages and emails to {site.company.email} are received.</li>
         <li><strong>Formspree</strong>: backup form delivery, used only if the primary delivery fails.</li>
@@ -96,8 +103,9 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
     <>
       <h2>Cookies</h2>
       <p>
-        strativu.com sets <strong>no cookies</strong>. We run no analytics, no advertising and no tracking pixels, so there is nothing to
-        accept or reject. The site shows a short notice saying this once; it asks for no consent because none is needed.
+        strativu.com sets <strong>no cookies for visitors</strong>. We run no advertising and no tracking pixels, so there is nothing to
+        accept or reject. We count visits on our own server as daily totals, without cookies or an ID in your browser; the{" "}
+        <Link to="/privacy">Privacy Policy</Link> explains how. The only cookie on this domain keeps our own administrator signed in.
       </p>
       <h2>What the site stores in your browser</h2>
       <p>Three small entries in your browser&rsquo;s own storage, both needed for the site to work as you expect. Neither is sent to us.</p>
@@ -125,7 +133,7 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
       </ul>
       <h2>If this changes</h2>
       <p>
-        If we ever add analytics or any other non-essential cookies, we will ask for your consent before they are set, offer a way to
+        If we ever add analytics cookies or any other non-essential cookies, we will ask for your consent before they are set, offer a way to
         change your choice at any time, and update this page. Questions: {mail}.
       </p>
     </>

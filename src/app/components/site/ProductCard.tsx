@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { localizeProduct, moreToCome, productLink, products, type Product } from "../../data/products";
+import { localizeProduct, moreToCome, productLink, type Product } from "../../data/products";
+import { useSiteProducts } from "../../lib/siteProducts";
 import { useLang, useLocalize } from "../../i18n";
 import { Reveal } from "./Reveal";
 
@@ -183,9 +184,11 @@ function FeaturedProductCard({ p: base, compact = false, headingLevel = 3 }: { p
 
 /** All products + the "More to come" card. A featured product spans the full width; the rest sit two to a row from md. */
 export function ProductGrid({ compact = false, headingLevel = 3 }: { compact?: boolean; headingLevel?: 2 | 3 }) {
-  const list = [...products.filter((p) => p.featured), ...products.filter((p) => !p.featured), moreToCome];
+  const site = useSiteProducts();
+  const list = [...site.list.filter((p) => p.featured), ...site.list.filter((p) => !p.featured), moreToCome];
+  // Until the order is known the cards keep their place but stay out of sight, so they do not swap in front of the reader.
   return (
-    <ul className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${compact ? "" : "md:gap-5"}`}>
+    <ul className={`${site.ready ? "" : "invisible"} grid grid-cols-1 gap-4 md:grid-cols-2 ${compact ? "" : "md:gap-5"}`}>
       {list.map((p, i) => (
         <Reveal as="li" key={p.name} delay={i * 0.06} className={`min-w-0 ${p.featured ? "md:col-span-2" : ""}`}>
           {p.featured ? (

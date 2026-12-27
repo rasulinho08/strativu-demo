@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMotionValueEvent, useScroll } from "motion/react";
-import { localizeProduct, productLink, products, type Product } from "../../data/products";
+import { localizeProduct, productLink, type Product } from "../../data/products";
+import { productSlug, useSiteProducts } from "../../lib/siteProducts";
 import { useLang, useLocalize } from "../../i18n";
 import { Container } from "./primitives";
 import { ProductGrid } from "./ProductCard";
@@ -44,13 +45,14 @@ export function ProductBlinds() {
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
+  const { list } = useSiteProducts();
   if (cards)
     return (
       <Container>
         <ProductGrid compact />
       </Container>
     );
-  return <Stage />;
+  return <Stage products={list} key={list.map(productSlug).join()} />;
 }
 
 /** A link inside the site or to the product's own site (new tab). */
@@ -67,7 +69,7 @@ function Go({ link, className, children, ...rest }: { link: { to?: string; href?
   );
 }
 
-function Stage() {
+function Stage({ products }: { products: Product[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const shots = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(0);
@@ -94,7 +96,7 @@ function Stage() {
     const el = ref.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * i) / (n - 1), behavior: "smooth" });
+    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * i) / Math.max(1, n - 1), behavior: "smooth" });
   };
 
   return (

@@ -5,7 +5,7 @@ import { Cookie } from "lucide-react";
 import { useT } from "../../i18n";
 
 /**
- * Kuki bildirişi. Sayt kuki qoymur (analitika, reklam yoxdur), ona görə burada "qəbul / rədd" seçimi yoxdur:
+ * Kuki bildirişi. Sayt ziyarətçiyə kuki qoymur (reklam yoxdur, baxışlar kukisiz sayılır: api/track.ts), ona görə burada "qəbul / rədd" seçimi yoxdur:
  * düymə heç nəyi işə salmazdı. Bildiriş bunu deyir, Cookie Policy-yə aparır və "Anladım" basılanda
  * bir daha göstərilmir (local storage: strativu:cookie-notice). Analitika əlavə olunsa, bu komponent
  * real razılıq (Accept / Reject) formasına çevrilməlidir və skriptlər yalnız "Accept"-dən sonra yüklənməlidir.
@@ -59,8 +59,8 @@ export function CookieNotice() {
                 <p className="text-[15px] font-medium text-ink">{t({ en: "No tracking cookies here", az: "Burada izləyici kuki yoxdur" })}</p>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">
                   {t({
-                    en: "strativu.com sets no cookies and runs no analytics or ads. Your browser only keeps your light/dark choice.",
-                    az: "strativu.com kuki qoymur, analitika və reklam işlətmir. Brauzeriniz yalnız açıq/tünd rejim seçiminizi saxlayır.",
+                    en: "strativu.com sets no cookies for visitors and runs no ads. We only count visits as daily totals.",
+                    az: "strativu.com ziyarətçilərə kuki qoymur və reklam işlətmir. Baxışları yalnız gündəlik ümumi say kimi hesablayırıq.",
                   })}
                 </p>
               </div>

@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useLang } from "../../i18n";
+import { useSiteProducts } from "../../lib/siteProducts";
 
 /**
  * "What Strativu is" — a monochrome line illustration of the ecosystem: Strativu at the centre, thin lines to the
@@ -37,6 +38,10 @@ function edge(n: Node) {
 export function EcosystemDiagram({ className = "" }: { className?: string }) {
   const reduce = useReducedMotion();
   const lang = useLang();
+  const { list } = useSiteProducts();
+  // products hidden in the admin panel are left out here too
+  const nodes = NODES.filter((n) => n.future || list.some((p) => p.name === n.label.en));
+  const names = nodes.filter((n) => !n.future).map((n) => n.label[lang]).join(", ");
   return (
     <figure className={className}>
       <svg
@@ -46,12 +51,12 @@ export function EcosystemDiagram({ className = "" }: { className?: string }) {
         className="block h-auto w-full overflow-visible"
       >
         <title id="ecosystem-title">
-          {lang === "az" ? "Strativu ekosistemi: mərkəzdə Strativu, ona GRC360, HackOS, UniAz, Argos və növbəti məhsul bağlıdır." : "The Strativu ecosystem: Strativu at the centre, connected to GRC360, HackOS, UniAz, Argos and the next product."}
+          {lang === "az" ? `Strativu ekosistemi: mərkəzdə Strativu, ona ${names} və növbəti məhsul bağlıdır.` : `The Strativu ecosystem: Strativu at the centre, connected to ${names} and the next product.`}
         </title>
         {/* faint orbit */}
         <circle cx={C.x} cy={C.y} r={ORBIT} fill="none" stroke="var(--line)" strokeWidth={1} strokeDasharray="2 6" />
 
-        {NODES.map((n, i) => {
+        {nodes.map((n, i) => {
           const e = edge(n);
           const path = `M${e.x1} ${e.y1} L${e.x2} ${e.y2}`;
           return (
@@ -82,7 +87,7 @@ export function EcosystemDiagram({ className = "" }: { className?: string }) {
           Strativu
         </text>
 
-        {NODES.map((n) => (
+        {nodes.map((n) => (
           <g key={`${n.label.en}-node`}>
             <circle
               cx={n.x}

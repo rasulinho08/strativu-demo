@@ -1,3 +1,4 @@
+import { COUNTED_PAGES } from "./api/_lib/pages";
 import { defineConfig, type Plugin } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -127,6 +128,9 @@ function strativuSite(): Plugin {
         if (!ROUTES.includes(p)) throw new Error(`[strativu-site] route ${p} in App.tsx has no entry in src/app/data/meta.ts`);
       }
 
+      for (const r of ROUTES)
+        if (!COUNTED_PAGES.includes(basePath(r))) throw new Error(`[strativu-site] ${r} is missing from api/_lib/pages.ts (admin statistics)`);
+
       const template = fs.readFileSync(path.join(outDir, "index.html"), "utf8");
       for (const route of ROUTES) {
         const meta = metaFor(route);
@@ -253,6 +257,8 @@ export default defineConfig({
     // Fonts are never inlined as base64 into the render-blocking CSS; the browser downloads only the subsets it needs.
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/i.test(file) ? false : undefined),
     rollupOptions: {
+      // two pages: the site, and the admin panel with its own bundle (nothing of it is loaded by visitors)
+      input: { main: "index.html", admin: "admin/index.html" },
       output: {
         manualChunks: {
           three: ["three"],

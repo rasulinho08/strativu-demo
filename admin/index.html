@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="az">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strativu admin</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#FAFBFD" />
+    <!-- Dark theme before first paint (no white flash). Light is the default; the toggle keeps theme-color in sync. -->
+    <script>try{if(localStorage.getItem("theme")==="dark"){var d=document.documentElement;d.classList.add("dark");d.style.colorScheme="dark";document.querySelector('meta[name="theme-color"]').setAttribute("content","#03060D")}}catch(e){}</script>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      html, body { height: 100%; margin: 0; }
+      #root { min-height: 100%; }
+      html { background-color: #FAFBFD; }
+      html.dark { background-color: #03060D; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/admin/main.tsx"></script>
+  </body>
+</html>

@@ -6,6 +6,7 @@ import { Logo } from "../site/Logo";
 import { Container } from "../site/primitives";
 import { LogoScene } from "../site/LogoScene";
 import { ErrorBoundary } from "../site/ErrorBoundary";
+import { trackOutgoing, trackView } from "../../lib/track";
 import { CookieNotice } from "../site/CookieNotice";
 import { useRouteMeta } from "../site/Seo";
 import { ThemeToggle } from "../theme-toggle";
@@ -72,6 +73,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const lang = langOf(location.pathname);
   const L = (to: string) => localize(to, lang);
   useRouteMeta();
+  useEffect(() => trackView(location.pathname), [location.pathname]);
+  useEffect(() => trackOutgoing(), []);
   const [winter] = useState(() => isWinter());
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);

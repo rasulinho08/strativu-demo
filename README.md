@@ -108,3 +108,15 @@ Every ~50 days, renew the token by opening this URL in a browser (replace TOKEN)
 `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=TOKEN`
 If the response contains a different `access_token`, paste it into `INSTAGRAM_TOKEN` and redeploy.
 If the token expires, the section disappears until it is renewed; nothing else breaks.
+
+## Admin panel (`/admin`)
+
+One account, no registration. Statistics, form messages, and the order of products on the site (pin, move, hide).
+
+1. Vercel → Storage → **Upstash for Redis** → create → connect to this project (sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+2. Vercel → Settings → Environment Variables: `ADMIN_USER` and `ADMIN_PASSWORD` (12+ characters, Sensitive).
+3. Redeploy. Changing the user name or password and redeploying signs every device out.
+
+Until this is done the site works as before and `/admin` says what is missing.
+Code: `src/admin` (screens), `api/admin.ts`, `api/track.ts`, `api/site.ts`, `api/_lib`. A new page route also goes into `api/_lib/pages.ts`.
+Visits are counted without cookies and only as daily totals. If that changes, update `/privacy`, `/cookies` and `CookieNotice.tsx`.

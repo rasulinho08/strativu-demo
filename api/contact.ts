@@ -11,6 +11,8 @@
  *                     (yoxdursa: "Strativu Website <noreply@strativu.com>")
  * Heç bir açar yoxdursa 503 + code "NOT_CONFIGURED" qaytarır → sayt formu köhnə yolla (Formspree) göndərir.
  */
+import { saveLead } from "./_lib/leads.js";
+
 declare const process: { env: Record<string, string | undefined> };
 
 type Req = { method?: string; body?: unknown; headers?: Record<string, string | string[] | undefined> };
@@ -101,6 +103,9 @@ export default async function handler(req: Req, res: Res) {
     errors.push({ field: "email", message: "Please enter a valid email address." });
   if (f.form !== "early-access" && !f.message) errors.push({ field: "message", message: "Please write a message." });
   if (errors.length) return res.status(422).json({ errors });
+
+  // Copy for the admin panel (/admin → Müraciətlər). If the store is down, the e-mail still goes out.
+  await saveLead(f).catch((e) => console.error("lead_not_saved", String(e).slice(0, 200)));
 
   const subject = oneLine(clean(body._subject)) || (f.form === "early-access" ? "GRC360 early access or demo request" : "Website message");
   const rows = Object.keys(LABELS).filter((k) => f[k]);
