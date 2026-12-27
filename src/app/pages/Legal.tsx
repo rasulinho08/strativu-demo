@@ -32,8 +32,8 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
         <Link to="/cookies">Cookie Policy</Link>).
       </p>
       <p>
-        <strong>Visit counts.</strong> We count visits ourselves and keep daily totals only: pages opened, the site a visitor came from,
-        country, language, phone or computer, and presses on links to our other sites. To count a person once a day, your IP address and
+        <strong>Visit counts.</strong> We count visits ourselves and keep totals by day and hour only: pages opened, the site a visitor came from,
+        country, language, type of device and browser, and presses on links to our other sites. To count a person once a day, your IP address and
         browser name are turned into a code with a random key. The key changes every day and is deleted within two days, the code is used
         for a minute to limit repeated requests, and the address itself is not stored. The totals are kept for 400 days. If your browser sends &ldquo;Do Not Track&rdquo; or Global Privacy Control, your visit is not counted.
       </p>
@@ -45,7 +45,7 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
       <h2>Who processes it for us</h2>
       <ul>
         <li><strong>Vercel</strong>: hosts the site and runs the form endpoint; receives technical data.</li>
-        <li><strong>Upstash</strong>: the database behind our admin panel; holds form messages and the daily visit totals.</li>
+        <li><strong>Upstash</strong>: the database behind our admin panel; holds form messages and the visit totals.</li>
         <li><strong>Brevo</strong>: delivers form messages to our mailbox by email.</li>
         <li><strong>Zoho</strong>: our company mailbox, where form messages and emails to {site.company.email} are received.</li>
         <li><strong>Formspree</strong>: backup form delivery, used only if the primary delivery fails.</li>
@@ -104,7 +104,7 @@ const LEGAL_BODY: Record<LegalDoc, ReactNode> = {
       <h2>Cookies</h2>
       <p>
         strativu.com sets <strong>no cookies for visitors</strong>. We run no advertising and no tracking pixels, so there is nothing to
-        accept or reject. We count visits on our own server as daily totals, without cookies or an ID in your browser; the{" "}
+        accept or reject. We count visits on our own server as totals, without cookies or an ID in your browser; the{" "}
         <Link to="/privacy">Privacy Policy</Link> explains how. The only cookie on this domain keeps our own administrator signed in.
       </p>
       <h2>What the site stores in your browser</h2>

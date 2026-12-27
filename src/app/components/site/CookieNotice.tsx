@@ -59,8 +59,8 @@ export function CookieNotice() {
                 <p className="text-[15px] font-medium text-ink">{t({ en: "No tracking cookies here", az: "Burada izləyici kuki yoxdur" })}</p>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">
                   {t({
-                    en: "strativu.com sets no cookies for visitors and runs no ads. We only count visits as daily totals.",
-                    az: "strativu.com ziyarətçilərə kuki qoymur və reklam işlətmir. Baxışları yalnız gündəlik ümumi say kimi hesablayırıq.",
+                    en: "strativu.com sets no cookies for visitors and runs no ads. We only count visits as totals.",
+                    az: "strativu.com ziyarətçilərə kuki qoymur və reklam işlətmir. Baxışları yalnız ümumi say kimi hesablayırıq.",
                   })}
                 </p>
               </div>

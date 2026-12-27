@@ -8,7 +8,7 @@ import { day, key, run, storeReady } from "./_lib/store.js";
  * /api/admin: everything the panel at /admin does. One account, no registration and no password reset.
  *   ADMIN_USER, ADMIN_PASSWORD (12+ characters) → Vercel → Settings → Environment Variables (Sensitive).
  * Changing either one and redeploying signs every device out.
- * GET  ?view=session | stats&days=7|30|90 | leads | products
+ * GET  ?view=session | stats&days=1|7|30|90 (none: the panel picks) | leads | products
  * POST { action: login | logout | lead-status | lead-delete | products }
  */
 declare const process: { env: Record<string, string | undefined> };
@@ -37,9 +37,23 @@ async function signedIn(req: Req) {
 }
 
 type Totals = Record<string, number>;
-async function stats(days: number) {
+const RANGES = [1, 7, 30, 90];
+const DAY = 86_400_000;
+
+async function stats(asked: number) {
+  const today = day();
+  // `since`: the first day anything was counted.
+  const [saved] = await run([["GET", key("since")]]);
+  const since = typeof saved === "string" ? saved : today;
+  const age = Math.round((Date.parse(today) - Date.parse(since)) / DAY);
+  // In the first days a month-long chart would be empty, so the panel opens on today.
+  const days = RANGES.includes(asked) ? asked : age < 3 ? 1 : 30;
+
   const dates = Array.from({ length: days * 2 }, (_, i) => day(days * 2 - 1 - i));
-  const out = await run([...dates.map((d) => ["HGETALL", key(`stats:${d}`)]), ...dates.map((d) => ["PFCOUNT", key(`people:${d}`)])]);
+  const [out, { leads: allLeads }] = await Promise.all([
+    run([...dates.map((d) => ["HGETALL", key(`stats:${d}`)]), ...dates.map((d) => ["PFCOUNT", key(`people:${d}`)])]),
+    listLeads(),
+  ]);
   const rows = dates.map((date, i) => {
     // HGETALL comes back as [name, value, …] or, from newer servers, as an object
     const raw = (out[i] ?? []) as string[] | Record<string, string>;
@@ -49,28 +63,39 @@ async function stats(days: number) {
   });
   const before = rows.slice(0, days);
   const now = rows.slice(days);
-  const sum = (list: typeof rows, k: "people" | "views" | "out") => list.reduce((n, r) => n + r[k], 0);
+  const add = (list: typeof rows, k: "people" | "views" | "out") => list.reduce((n, r) => n + r[k], 0);
+  const total = (field: string) => now.reduce((n, r) => n + (r.f[field] ?? 0), 0);
   const group = (prefix: string) => {
     const t: Totals = {};
     for (const r of now) for (const [k, n] of Object.entries(r.f)) if (k.startsWith(`${prefix}:`)) t[k.slice(prefix.length + 1)] = (t[k.slice(prefix.length + 1)] ?? 0) + n;
     return Object.entries(t).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 12);
   };
+
   const start = Date.parse(`${dates[days]}T00:00:00+04:00`);
-  const [leads, leadsBefore] = (await run([
-    ["ZCOUNT", key("leads"), start, "+inf"],
-    ["ZCOUNT", key("leads"), start - days * 86_400_000, `(${start}`],
-  ])) as [number, number];
+  const leads = allLeads.filter((l) => l.at >= start);
+  const leadsBefore = allLeads.filter((l) => l.at < start && l.at >= start - days * DAY).length;
+  const asks = (topics: string[]) => leads.filter((l) => topics.includes(l.fields.topic)).length;
   return {
-    days: now.map(({ date, people, views }) => ({ date, people, views })),
-    now: { people: sum(now, "people"), views: sum(now, "views"), out: sum(now, "out"), leads },
+    range: days,
+    since,
+    days: now.map(({ date, people, views }) => ({ date, people, views })).filter((d) => d.date >= since),
+    hours: Array.from({ length: 24 }, (_, h) => total(`hour:${String(h).padStart(2, "0")}`)),
+    now: { people: add(now, "people"), views: add(now, "views"), out: add(now, "out"), leads: leads.length },
     // Compared only when the whole earlier period was counted
-    before: before[0].views > 0 ? { people: sum(before, "people"), views: sum(before, "views"), out: sum(before, "out"), leads: leadsBefore } : null,
+    before: dates[0] >= since && since !== today ? { people: add(before, "people"), views: add(before, "views"), out: add(before, "out"), leads: leadsBefore } : null,
+    // Requests that name a product: its own demo topic, or the GRC360 form
+    asks: { grc360: asks(["Early access", "Demo"]), argos: asks(["Argos demo"]) },
+    newLeads: allLeads.filter((l) => l.status === "new").length,
+    latest: allLeads.slice(0, 4).map((l) => ({ id: l.id, at: l.at, status: l.status, name: l.fields.name, topic: l.fields.topic ?? "", company: l.fields.company ?? "" })),
     pages: group("page"),
     from: group("from"),
     countries: group("country"),
     sites: group("out"),
     langs: group("lang"),
     devices: group("device"),
+    systems: group("system"),
+    browsers: group("browser"),
+    mail: Boolean(process.env.BREVO_API_KEY || process.env.RESEND_API_KEY),
   };
 }
 
@@ -100,8 +125,7 @@ export default async function handler(req: Req, res: Res) {
       if (!(await signedIn(req))) return res.status(401).json({ error: "signed_out" });
       if (view === "session") return res.status(200).json({ ok: true });
       if (view === "stats") {
-        const days = Number(req.query?.days);
-        return res.status(200).json(await stats([7, 30, 90].includes(days) ? days : 30));
+        return res.status(200).json(await stats(Number(req.query?.days)));
       }
       if (view === "leads") return res.status(200).json(await listLeads());
       if (view === "products") return res.status(200).json({ products: await readSettings() });

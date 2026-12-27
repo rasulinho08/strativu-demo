@@ -54,7 +54,7 @@ export function ProductOrder() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Məhsullar</h1>
+        <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Məhsullar</h1>
         <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.6] text-ink-2">
           Pin edilən məhsul siyahıda birinci olur və Məhsullar səhifəsində böyük kartla görünür. Gizlədilən məhsul siyahılardan çıxır, öz səhifəsi isə birbaşa linklə açılır.
         </p>

@@ -31,6 +31,9 @@ export async function run(commands: Command[]): Promise<unknown[]> {
   return out.map((x) => x.result);
 }
 
+/** "14": the hour in Baku */
+export const hour = () => String((new Date().getUTCHours() + 4) % 24).padStart(2, "0");
+
 /** "2026-12-27" in Baku, `back` days ago. */
 export function day(back = 0) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku", year: "numeric", month: "2-digit", day: "2-digit" }).format(

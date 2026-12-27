@@ -40,8 +40,8 @@ export function Choice<T extends string | number>({ label, value, options, onCha
 }
 
 export const Panel = ({ title, note, children, className = "" }: { title?: ReactNode; note?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`min-w-0 rounded-[var(--r-lg)] border border-line bg-surface p-5 md:p-6 ${className}`}>
-    {title && <h2 className="text-[16px] font-semibold text-ink">{title}</h2>}
+  <section className={`min-w-0 rounded-[var(--r-xl)] border border-line bg-surface p-5 md:p-6 ${className}`}>
+    {title && <h2 className="text-[17px] font-semibold text-ink">{title}</h2>}
     {note && <p className="mt-1 text-[14px] leading-[1.55] text-ink-3">{note}</p>}
     {children}
   </section>

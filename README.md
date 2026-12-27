@@ -119,4 +119,4 @@ One account, no registration. Statistics, form messages, and the order of produc
 
 Until this is done the site works as before and `/admin` says what is missing.
 Code: `src/admin` (screens), `api/admin.ts`, `api/track.ts`, `api/site.ts`, `api/_lib`. A new page route also goes into `api/_lib/pages.ts`.
-Visits are counted without cookies and only as daily totals. If that changes, update `/privacy`, `/cookies` and `CookieNotice.tsx`.
+Visits are counted without cookies and only as totals by day and hour. If that changes, update `/privacy`, `/cookies` and `CookieNotice.tsx`.

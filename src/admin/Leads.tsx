@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Download, Mail, Trash2 } from "lucide-react";
 import { get, post, type Lead, type LeadStatus } from "./api";
 import { Button, Choice, Failed, Loading, Panel, errorText, num, timeText, useLoad } from "./ui";
@@ -14,7 +14,8 @@ const TOPIC: Record<string, string> = {
   Demo: "GRC360 demo",
   "Early access": "GRC360 erkən giriş",
 };
-const topic = (l: Lead) => TOPIC[l.fields.topic] ?? l.fields.topic ?? "Mövzusuz";
+export const topicText = (t?: string) => (t ? (TOPIC[t] ?? t) : "Mövzusuz");
+const topic = (l: Lead) => topicText(l.fields.topic);
 
 function saveCsv(leads: Lead[]) {
   // A cell starting with = + - @ would run as a formula in Excel, so it gets an apostrophe.
@@ -119,7 +120,7 @@ function Row({ lead, onChange, onDelete }: { lead: Lead; onChange: (s: LeadStatu
   );
 }
 
-export function Leads() {
+export function Leads({ onNew }: { onNew?: (n: number) => void }) {
   const { data, error, loading, again, change } = useLoad(() => get<{ total: number; leads: Lead[] }>("view=leads"), []);
   const [status, setStatus] = useState<LeadStatus | "all">("all");
   const [text, setText] = useState("");
@@ -130,12 +131,16 @@ export function Leads() {
       (l) => (status === "all" || l.status === status) && (!q || [topic(l), ...Object.values(l.fields)].join(" ").toLocaleLowerCase("az").includes(q)),
     );
   }, [leads, status, text]);
+  const fresh = data?.leads.filter((l) => l.status === "new").length;
+  useEffect(() => {
+    if (fresh !== undefined) onNew?.(fresh);
+  }, [fresh, onNew]);
   const count = (s: LeadStatus) => leads.filter((l) => l.status === s).length;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-ink">Müraciətlər</h1>
+        <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Müraciətlər</h1>
         {leads.length > 0 && (
           <Button onClick={() => saveCsv(list)} disabled={!list.length}>
             <Download aria-hidden className="h-4 w-4" /> Excel üçün yüklə

@@ -1,16 +1,20 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ADMIN_COOKIE, clientIp, cookie, header, readBody, sameOrigin, type Req, type Res } from "./_lib/http.js";
 import { COUNTED_PAGES, COUNTED_SITES } from "./_lib/pages.js";
-import { day, key, run, storeReady } from "./_lib/store.js";
+import { day, hour, key, run, storeReady } from "./_lib/store.js";
 
 /**
  * POST /api/track: counts a page view or a press on a link to another site. No cookies, no profiles.
- * Only daily totals are stored. To count a person once a day, the IP address and browser name are turned into a code with a
+ * Only totals by day and hour are stored. To count a person once a day, the IP address and browser name are turned into a code with a
  * random key that changes every day and is deleted after two; the address itself is never stored.
  */
 const KEEP = 400 * 86_400;
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|axios|node-fetch/i;
 const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const SYSTEMS: [RegExp, string][] = [[/iphone|ipad|ipod/i, "iOS"], [/android/i, "Android"], [/windows/i, "Windows"], [/mac os/i, "macOS"], [/linux|cros/i, "Linux"]];
+// Order matters: Edge and the rest also call themselves Chrome, and Chrome calls itself Safari.
+const BROWSERS: [RegExp, string][] = [[/instagram|fban|fbav|linkedinapp/i, "Tətbiq içindən"], [/edg/i, "Edge"], [/opr\/|opera/i, "Opera"], [/samsungbrowser/i, "Samsung"], [/yabrowser/i, "Yandex"], [/firefox|fxios/i, "Firefox"], [/chrome|crios/i, "Chrome"], [/safari/i, "Safari"]];
+const nameOf = (list: [RegExp, string][], ua: string) => list.find(([re]) => re.test(ua))?.[1] ?? "other";
 let salt = { day: "", value: "" };
 
 async function dailySalt(today: string) {
@@ -47,6 +51,7 @@ export default async function handler(req: Req, res: Res) {
     const country = header(req, "x-vercel-ip-country");
     const from = String(body.from ?? "").toLowerCase().replace(/^www\./, "");
     fields.push("views", `page:${COUNTED_PAGES.includes(page) ? page : "other"}`, `lang:${az ? "az" : "en"}`, `device:${/mobi|android|iphone|ipad/i.test(ua) ? "mobile" : "desktop"}`);
+    fields.push(`hour:${hour()}`, `system:${nameOf(SYSTEMS, ua)}`, `browser:${nameOf(BROWSERS, ua)}`);
     if (/^[A-Z]{2}$/.test(country)) fields.push(`country:${country}`);
     if (body.first === true) fields.push(from.length <= 60 && HOST.test(from) ? `from:${from}` : "from:direct");
   }
@@ -62,6 +67,7 @@ export default async function handler(req: Req, res: Res) {
     await run([
       ...fields.map((f) => ["HINCRBY", stats, f, 1]),
       ["EXPIRE", stats, KEEP],
+      ["SET", key("since"), today, "NX"],
       ["PFADD", people, visitor],
       ["EXPIRE", people, KEEP],
     ]);
